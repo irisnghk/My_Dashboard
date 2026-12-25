@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>我的遊戲</title>
+
+<h1>🎮 我的遊戲</h1>
+
+<ul id="list" style="font-size:1.4rem;line-height:2.2"></ul>
+
+<script>
+
+const user = location.hostname.split('.')[0];
+
+const repo = location.pathname.split('/')[1] || location.hostname;
+
+fetch(`https://api.github.com/repos/${user}/${repo}/contents`)
+
+  .then(r => r.json())
+
+  .then(files => files
+
+    .filter(f => f.name.endsWith('.html') && f.name !== 'index.html')
+
+    .forEach(f => list.insertAdjacentHTML('beforeend',
+
+      `<li><a href="${encodeURIComponent(f.name)}">${f.name.slice(0, -5)}</a></li>`)));
+
+</script>
