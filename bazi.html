@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f0ede8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="八字命盤">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>八字命盤</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0ede8;--card:#fff;--card2:#f7f4ef;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.13);
+  --text:#2a2a35;--muted:#8a8a9a;--muted2:#5a5a70;--accent:#8a6b2a;
+  --day-border:rgba(80,120,200,.3);--day-bg:#f0f5ff;
+  /* 五行顏色: 木=綠 火=紅 土=啡 金=金 水=藍 */
+  --木:#2d7a3a;--木bg:rgba(45,122,58,.09);--木bd:rgba(45,122,58,.28);
+  --火:#c03020;--火bg:rgba(192,48,32,.09);--火bd:rgba(192,48,32,.28);
+  --土:#7a4e1a;--土bg:rgba(122,78,26,.09);--土bd:rgba(122,78,26,.28);
+  --金:#9a7800;--金bg:rgba(180,140,0,.09);--金bd:rgba(180,140,0,.28);
+  --水:#1a4a9a;--水bg:rgba(26,74,154,.09);--水bd:rgba(26,74,154,.28);
+  --比肩-c:#2d7a3a;--劫財-c:#1e6030;--食神-c:#1a4a9a;--傷官-c:#0e3888;
+  --偏財-c:#7a5a00;--正財-c:#5a4200;--七殺-c:#c03020;--正官-c:#900820;
+  --偏印-c:#1a6070;--正印-c:#0a4858;
+}
+body{background:var(--bg);color:var(--text);font-family:'Noto Serif TC',serif;min-height:100vh;padding:0 0 60px}
+.page{max-width:980px;margin:0 auto;padding:0 12px}
+
+/* HEADER */
+.top-bar{text-align:center;padding:24px 0 16px;border-bottom:1px solid var(--border);margin-bottom:14px;position:relative}
+.top-bar h1{font-size:24px;font-weight:900;letter-spacing:.18em;color:var(--accent);margin-bottom:4px}
+.top-bar p{font-size:11px;color:var(--muted2);letter-spacing:.2em}
+.btn-lang{
+  position:absolute;top:24px;right:0;
+  background:transparent;color:var(--accent);border:1.5px solid var(--accent);
+  border-radius:6px;font-family:'Noto Serif TC',serif;font-size:11px;font-weight:700;
+  letter-spacing:.15em;padding:5px 12px;cursor:pointer;transition:all .2s;
+}
+.btn-lang:hover,.btn-lang.en{background:var(--accent);color:#fff}
+
+/* TABS */
+.tab-bar{display:flex;gap:4px;margin-bottom:16px;background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.tab-btn{flex:1;border:none;border-radius:9px;background:transparent;color:var(--muted2);font-family:'Noto Serif TC',serif;font-size:12px;letter-spacing:.12em;padding:9px 4px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tab-btn.active{background:var(--accent);color:#fff;font-weight:700}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* INPUT */
+.input-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.input-row{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:72px}
+.field label{font-size:10px;letter-spacing:.22em;color:var(--muted)}
+.field input,.field select{background:#f5f2ed;border:1px solid var(--border2);border-radius:7px;color:var(--text);font-family:'Noto Serif TC',serif;font-size:14px;padding:8px 6px;text-align:center;width:100%;-webkit-appearance:none;transition:border-color .2s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+.field input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+.btn-row{display:flex;gap:8px;align-items:flex-end}
+.btn-go{background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:'Noto Serif TC',serif;font-weight:700;font-size:13px;letter-spacing:.15em;padding:9px 18px;cursor:pointer;white-space:nowrap;transition:filter .2s}
+.btn-go:hover{filter:brightness(1.12)}
+.btn-save{background:transparent;color:var(--muted2);border:1px solid var(--border2);border-radius:8px;font-family:'Noto Serif TC',serif;font-size:12px;letter-spacing:.1em;padding:9px 14px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn-save:hover{border-color:var(--accent);color:var(--accent)}
+.err{background:rgba(200,80,50,.08);border:1px solid rgba(200,80,50,.25);border-radius:7px;padding:9px 13px;color:var(--火);font-size:12px;margin-top:8px;display:none}
+
+/* SAVED PROFILES */
+.saved-list{display:flex;flex-direction:column;gap:8px}
+.saved-empty{text-align:center;padding:40px;color:var(--muted);font-size:13px;letter-spacing:.1em}
+.saved-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 5px rgba(0,0,0,.04);cursor:pointer;transition:border-color .2s}
+.saved-item:hover{border-color:var(--accent)}
+.saved-item.active-profile{border-color:var(--accent);background:rgba(138,107,42,.04)}
+.saved-name{font-size:14px;font-weight:700;color:var(--text);flex:1}
+.saved-meta{font-size:11px;color:var(--muted2);letter-spacing:.08em}
+.saved-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px;transition:color .2s}
+.saved-del:hover{color:var(--火)}
+.save-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.save-modal.open{display:flex}
+.save-box{background:var(--card);border-radius:14px;padding:24px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.save-box h3{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--accent);letter-spacing:.1em}
+.save-box input{width:100%;background:#f5f2ed;border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'Noto Serif TC',serif;font-size:14px;padding:10px 12px;margin-bottom:14px}
+.save-box input:focus{outline:none;border-color:var(--accent)}
+.save-box-btns{display:flex;gap:8px}
+.sbtn{flex:1;border:none;border-radius:8px;font-family:'Noto Serif TC',serif;font-size:13px;padding:10px;cursor:pointer;font-weight:600}
+.sbtn.confirm{background:var(--accent);color:#fff}
+.sbtn.cancel{background:#f0ede8;color:var(--muted2)}
+
+/* SEC LABELS */
+.sec-hd{font-size:10px;letter-spacing:.4em;color:var(--muted);display:flex;align-items:center;gap:10px;padding:18px 0 10px}
+.sec-hd::after{content:'';flex:1;height:1px;background:rgba(0,0,0,.1)}
+
+/* META */
+.meta-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.meta-pill{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;color:var(--muted2);letter-spacing:.08em;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.meta-pill b{font-weight:700}
+
+/* PILLARS */
+.pillars-wrap{overflow-x:auto;margin-bottom:4px}
+.chart-table{width:100%;border-collapse:separate;border-spacing:5px;min-width:480px}
+.col-hd{font-size:11px;letter-spacing:.3em;color:var(--muted2);text-align:center;padding:4px 2px;font-weight:400}
+.col-hd.day-hd{color:var(--accent);font-weight:600}
+.pcell{background:var(--card);border:1px solid var(--border);border-radius:11px;vertical-align:top;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.pcell.day-col{background:var(--day-bg);border-color:var(--day-border);box-shadow:0 2px 12px rgba(80,120,200,.1)}
+.pi{padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center}
+.stem-block,.branch-block{position:relative;width:100%;text-align:center;margin-bottom:3px}
+.ss-badge{position:absolute;top:0;right:0;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:600;line-height:1.4;border:1px solid}
+.gz-big{font-size:clamp(28px,5vw,40px);font-weight:900;line-height:1;display:block}
+.gz-info{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.1em}
+.pc-div{width:30px;height:1px;background:var(--border2);margin:5px auto}
+.hidden-block{background:#f5f2ed;border-radius:6px;border:1px solid var(--border);padding:5px 4px;width:100%;margin:5px 0}
+.hidden-lbl{font-size:8px;color:var(--muted);letter-spacing:.2em;text-align:center;margin-bottom:4px}
+.hidden-items{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.hi{display:flex;flex-direction:column;align-items:center;gap:1px}
+.hi-char{font-size:16px;font-weight:700;line-height:1}
+.hi-ss{font-size:8px;color:var(--muted);letter-spacing:.04em}
+.nayin-lbl{font-size:9px;color:var(--muted);letter-spacing:.08em;text-align:center;margin-top:3px}
+
+/* ELEMENT COLORS */
+.c-木{color:var(--木)}.c-火{color:var(--火)}.c-土{color:var(--土)}.c-金{color:var(--金)}.c-水{color:var(--水)}
+.ss,.ss-badge{display:inline-block;border-radius:4px;border:1px solid;font-size:9px;padding:1px 5px;font-weight:600;letter-spacing:.04em}
+.ss-比肩{color:var(--比肩-c);background:rgba(45,122,58,.1);border-color:rgba(45,122,58,.28)}
+.ss-劫財{color:var(--劫財-c);background:rgba(30,96,48,.1);border-color:rgba(30,96,48,.28)}
+.ss-食神{color:var(--食神-c);background:rgba(26,74,154,.1);border-color:rgba(26,74,154,.28)}
+.ss-傷官{color:var(--傷官-c);background:rgba(14,56,136,.1);border-color:rgba(14,56,136,.28)}
+.ss-偏財{color:var(--偏財-c);background:rgba(154,120,0,.1);border-color:rgba(154,120,0,.28)}
+.ss-正財{color:var(--正財-c);background:rgba(90,66,0,.1);border-color:rgba(90,66,0,.28)}
+.ss-七殺{color:var(--七殺-c);background:rgba(192,48,32,.1);border-color:rgba(192,48,32,.28)}
+.ss-正官{color:var(--正官-c);background:rgba(144,8,32,.1);border-color:rgba(144,8,32,.28)}
+.ss-偏印{color:var(--偏印-c);background:rgba(26,96,112,.1);border-color:rgba(26,96,112,.28)}
+.ss-正印{color:var(--正印-c);background:rgba(10,72,88,.1);border-color:rgba(10,72,88,.28)}
+.ss-日主{color:var(--accent);background:rgba(138,107,42,.12);border-color:rgba(138,107,42,.3)}
+.ss-none{color:var(--muted);background:rgba(120,130,150,.1);border-color:rgba(120,130,150,.22)}
+
+/* WUXING */
+.wx-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:4px}
+.wx{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 6px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.wx-n{font-size:20px;font-weight:900;margin-bottom:2px}
+.wx-c{font-size:26px;font-weight:900;line-height:1}
+.wx-bar{height:3px;border-radius:2px;margin:7px 0 4px;background:rgba(0,0,0,.08)}
+.wx-fill{height:100%;border-radius:2px}
+.wx-s{font-size:10px;color:var(--muted);letter-spacing:.12em}
+.wx.木 .wx-n,.wx.木 .wx-c{color:var(--木)}.wx.木 .wx-fill{background:var(--木)}
+.wx.火 .wx-n,.wx.火 .wx-c{color:var(--火)}.wx.火 .wx-fill{background:var(--火)}
+.wx.土 .wx-n,.wx.土 .wx-c{color:var(--土)}.wx.土 .wx-fill{background:var(--土)}
+.wx.金 .wx-n,.wx.金 .wx-c{color:var(--金)}.wx.金 .wx-fill{background:var(--金)}
+.wx.水 .wx-n,.wx.水 .wx-c{color:var(--水)}.wx.水 .wx-fill{background:var(--水)}
+
+/* STRENGTH */
+.strength-main{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border2);border-radius:11px;padding:14px 18px;margin-bottom:9px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.strength-dial{flex-shrink:0;width:74px;height:74px;position:relative}
+.strength-dial svg{width:100%;height:100%}
+.sd-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.sd-num{font-size:20px;font-weight:900}.sd-lbl{font-size:8px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.strength-info{flex:1}
+.sv{font-size:18px;font-weight:900;letter-spacing:.1em;margin-bottom:4px}
+.sv.strong{color:#c05030}.sv.weak{color:#2a5a9a}.sv.balanced{color:#3a8a4a}
+.strength-sub{font-size:11px;color:var(--muted2);line-height:1.7;letter-spacing:.04em}
+.strength-sub b{color:var(--text);font-weight:600}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.sb-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:9px}
+.sb-lbl{font-size:11px;color:var(--muted2);flex:1;letter-spacing:.04em}
+.sb-v{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;border:1px solid}
+.sb-v.pos{color:#3a8a4a;background:rgba(80,160,90,.1);border-color:rgba(80,160,90,.25)}
+.sb-v.neg{color:#c05030;background:rgba(200,90,60,.1);border-color:rgba(200,90,60,.25)}
+.sb-v.neu{color:var(--muted2);background:rgba(120,130,150,.08);border-color:rgba(120,130,150,.2)}
+
+/* TEN GODS ANALYSIS */
+.ss-analysis-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.ssa-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:0 1px 5px rgba(0,0,0,.04)}
+.ssa-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.ssa-name{font-size:13px;padding:3px 10px;border-radius:5px;border:1px solid;font-weight:700}
+.ssa-category{font-size:10px;color:var(--muted);letter-spacing:.1em}
+.ssa-pos{font-size:10px;color:var(--muted2);letter-spacing:.05em;margin-bottom:5px}
+.ssa-desc{font-size:11px;color:var(--muted2);line-height:1.7}
+.ssa-found{font-size:11px;color:var(--text);font-weight:600;letter-spacing:.06em}
+
+/* HEALTH */
+.health-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.health-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:0 1px 5px rgba(0,0,0,.04)}
+.health-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.health-el{font-size:13px;font-weight:900;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.health-el.木{color:var(--木);background:var(--木bg);border:1px solid var(--木bd)}
+.health-el.火{color:var(--火);background:var(--火bg);border:1px solid var(--火bd)}
+.health-el.土{color:var(--土);background:var(--土bg);border:1px solid var(--土bd)}
+.health-el.金{color:var(--金);background:var(--金bg);border:1px solid var(--金bd)}
+.health-el.水{color:var(--水);background:var(--水bg);border:1px solid var(--水bd)}
+.health-organ{font-size:12px;color:var(--text);font-weight:600}
+.health-status{font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid;font-weight:600;margin-left:auto}
+.health-status.warn{color:var(--火);background:var(--火bg);border-color:var(--火bd)}
+.health-status.ok{color:var(--木);background:var(--木bg);border-color:var(--木bd)}
+.health-status.mid{color:var(--土);background:var(--土bg);border-color:var(--土bd)}
+.health-desc{font-size:11px;color:var(--muted2);line-height:1.7}
+
+/* DAYUN / LIUNIAN */
+.qy-box{background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:10px 15px;font-size:12px;color:var(--muted2);letter-spacing:.08em;margin-bottom:10px;box-shadow:0 1px 5px rgba(0,0,0,.04)}
+.qy-box b{color:var(--accent);font-weight:700}
+.dy-wrap{overflow-x:auto;padding-bottom:8px;margin-bottom:4px}
+.dy-row{display:flex;gap:7px;min-width:max-content}
+.dy-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 9px;min-width:90px;text-align:center;flex-shrink:0;cursor:pointer;transition:all .2s}
+.dy-card:hover{border-color:var(--border2)}
+.dy-card.cur{border-color:var(--accent);background:linear-gradient(160deg,#fffbf0,#fff8e8)}
+.dy-card.selected{border-color:#2a5a9a;background:#f0f5ff}
+.dy-cur-tag{font-size:8px;color:var(--accent);letter-spacing:.12em;margin-bottom:3px}
+.dy-age{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-bottom:5px}
+.dy-gz{display:flex;flex-direction:column;gap:0;line-height:1}
+.dy-gz span{font-size:26px;font-weight:900}
+.dy-ss{display:flex;gap:3px;justify-content:center;margin-top:5px;flex-wrap:wrap}
+.dy-yr{font-size:9px;color:var(--muted);margin-top:5px;border-top:1px solid var(--border);padding-top:5px}
+
+/* 詳細流年大運 */
+.detail-panel{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.detail-title{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.1em;margin-bottom:12px}
+.ln-detail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.ln-d{background:#f7f4ef;border:1px solid var(--border);border-radius:8px;padding:8px 7px;text-align:center;transition:border-color .15s;cursor:pointer}
+.ln-d:hover{border-color:var(--border2)}
+.ln-d.cur{border-color:var(--accent);background:#fffbf0}
+.ln-d-yr{font-size:9px;color:var(--muted)}
+.ln-d-gz{font-size:18px;font-weight:900;line-height:1.1}
+.ln-d-age{font-size:9px;color:var(--muted)}
+.ln-d-ss{display:flex;gap:2px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+
+/* LIU NIAN MINI */
+.ln-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.ln{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 3px;text-align:center}
+.ln.cur{border-color:var(--accent);background:#fffbf0}
+.ln-age{font-size:8px;color:var(--muted)}.ln-gz{font-size:14px;font-weight:700;line-height:1.2}.ln-y{font-size:8px;color:var(--muted)}
+
+/* SS LEGEND */
+.ss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ss-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 11px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.ss-nm{font-size:11px;padding:3px 9px;border-radius:4px;border:1px solid;font-weight:600;white-space:nowrap}
+.ss-dc{font-size:11px;color:var(--muted2);line-height:1.4}
+
+/* ── AI Analysis ── */
+.analysis-header{
+  background:var(--card);border:1px solid var(--border2);border-radius:12px;
+  padding:14px 18px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.05);
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center
+}
+.ah-gz{display:flex;gap:6px;align-items:baseline}
+.ah-label{font-size:10px;letter-spacing:.3em;color:var(--muted);margin-right:4px}
+.ah-char{font-size:28px;font-weight:900;line-height:1}
+.ah-ss{font-size:10px;padding:2px 7px;border-radius:4px;border:1px solid;font-weight:600;margin-left:3px}
+.ah-divider{color:var(--border2);font-size:20px}
+.analysis-body{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.05);min-height:200px
+}
+.ai-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px;gap:16px}
+.ai-spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loading-text{font-size:12px;color:var(--muted);letter-spacing:.2em}
+
+/* Analysis result sections */
+.ar-section{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.ar-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.ar-title{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ar-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ar-icon.overall{background:rgba(138,107,42,.12);border:1px solid rgba(138,107,42,.3);color:var(--accent)}
+.ar-icon.career{background:rgba(26,74,154,.1);border:1px solid rgba(26,74,154,.28);color:var(--水)}
+.ar-icon.love{background:rgba(192,48,32,.1);border:1px solid rgba(192,48,32,.28);color:var(--火)}
+.ar-icon.health{background:rgba(45,122,58,.1);border:1px solid rgba(45,122,58,.28);color:var(--木)}
+.ar-icon.wealth{background:rgba(154,120,0,.1);border:1px solid rgba(154,120,0,.28);color:var(--金)}
+.ar-icon.family{background:rgba(122,78,26,.1);border:1px solid rgba(122,78,26,.28);color:var(--土)}
+.ar-icon.advice{background:rgba(80,80,80,.08);border:1px solid rgba(80,80,80,.2);color:var(--muted2)}
+.ar-head{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.08em}
+.ar-body{font-size:12px;color:var(--muted2);line-height:2;letter-spacing:.06em}
+.ar-body p{margin-bottom:6px}
+.ar-body p:last-child{margin-bottom:0}
+.ar-tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:4px;border:1px solid;font-weight:600;margin:2px;vertical-align:middle}
+.ar-good{color:#2d7a3a;background:rgba(45,122,58,.1);border-color:rgba(45,122,58,.3)}
+.ar-warn{color:#c03020;background:rgba(192,48,32,.1);border-color:rgba(192,48,32,.3)}
+.ar-neutral{color:var(--muted2);background:rgba(120,130,150,.08);border-color:rgba(120,130,150,.2)}
+.ar-relations{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.rel-pill{font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid;letter-spacing:.06em;font-weight:500}
+.score-bar-wrap{display:flex;align-items:center;gap:10px;margin-top:6px}
+.score-label{font-size:10px;color:var(--muted);width:32px;text-align:right;letter-spacing:.08em}
+.score-track{flex:1;height:6px;background:rgba(0,0,0,.08);border-radius:3px;overflow:hidden}
+.score-fill{height:100%;border-radius:3px;transition:width .8s ease}
+.score-fill.good{background:linear-gradient(90deg,#4a9a5a,#2d7a3a)}
+.score-fill.mid{background:linear-gradient(90deg,#c8a020,#9a7800)}
+.score-fill.bad{background:linear-gradient(90deg,#e05030,#c03020)}
+.score-num{font-size:11px;font-weight:700;width:28px}
+
+/* ln detail grid */
+.ln-detail-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:14px}
+.ln-d{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 3px;text-align:center;cursor:pointer;transition:border-color .15s}
+.ln-d:hover{border-color:var(--border2)}
+.ln-d.cur{border-color:var(--accent);background:#fffbf0}
+.ln-d.selected-ln{border-color:#1a4a9a;background:#f0f5ff;box-shadow:0 0 0 2px rgba(26,74,154,.15)}
+.ln-d-yr{font-size:8px;color:var(--muted)}
+.ln-d-gz{font-size:14px;font-weight:700;line-height:1.2}
+.ln-d-age{font-size:8px;color:var(--muted)}
+.ln-d-ss{display:flex;gap:2px;justify-content:center;margin-top:3px;flex-wrap:wrap}
+
+.api-key-row{
+  margin-top:12px;padding:12px 14px;background:#f7f4ef;border:1px solid var(--border2);
+  border-radius:9px;
+}
+.api-key-label{font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.08em;margin-bottom:8px}
+.api-key-input-row{display:flex;gap:8px;align-items:center}
+.api-key-input-row input{
+  flex:1;background:#fff;border:1px solid var(--border2);border-radius:7px;
+  color:var(--text);font-family:monospace;font-size:12px;padding:8px 10px;
+  transition:border-color .2s;
+}
+.api-key-input-row input:focus{outline:none;border-color:var(--accent)}
+.btn-api-save{
+  background:var(--card2);color:var(--muted2);border:1px solid var(--border2);
+  border-radius:7px;font-family:'Noto Serif TC',serif;font-size:11px;
+  padding:8px 14px;cursor:pointer;white-space:nowrap;transition:all .2s;letter-spacing:.08em;
+}
+.btn-api-save:hover{border-color:var(--accent);color:var(--accent)}
+.btn-api-save.saved{color:#2d7a3a;border-color:rgba(45,122,58,.4);background:rgba(45,122,58,.06)}
+.api-key-hint{font-size:10px;color:var(--muted);letter-spacing:.06em;margin-top:7px;line-height:1.6}
+.fi-group{margin-bottom:14px}
+.fi-group-title{
+  font-size:10px;letter-spacing:.35em;color:var(--muted);
+  padding:6px 0 6px;border-bottom:1px solid var(--border);
+  margin-bottom:8px;font-weight:600;text-transform:uppercase
+}
+.fi-rows{display:flex;flex-direction:column;gap:5px}
+.fi-row{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;padding:7px 12px;font-size:12px
+}
+.fi-type-badge{
+  font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;
+  white-space:nowrap;letter-spacing:.06em;border:1px solid;min-width:44px;text-align:center
+}
+.fi-he    {color:#2d7a3a;background:rgba(45,122,58,.1);border-color:rgba(45,122,58,.3)}
+.fi-ke    {color:#c03020;background:rgba(192,48,32,.1);border-color:rgba(192,48,32,.3)}
+.fi-chong {color:#c03020;background:rgba(192,48,32,.1);border-color:rgba(192,48,32,.3)}
+.fi-xing  {color:#9a7020;background:rgba(154,112,32,.1);border-color:rgba(154,112,32,.3)}
+.fi-hai   {color:#9a7020;background:rgba(154,112,32,.1);border-color:rgba(154,112,32,.3)}
+.fi-po    {color:var(--muted2);background:rgba(120,130,150,.08);border-color:rgba(120,130,150,.22)}
+.fi-he3   {color:#1a4a9a;background:rgba(26,74,154,.1);border-color:rgba(26,74,154,.3)}
+.fi-neutral{color:var(--muted2);background:rgba(120,130,150,.08);border-color:rgba(120,130,150,.22)}
+.fi-src{font-weight:700;color:var(--text);font-size:13px}
+.fi-arrow{color:var(--muted);font-size:11px}
+.fi-tgt{font-weight:700;color:var(--text);font-size:13px}
+.fi-detail{color:var(--muted2);font-size:11px;margin-left:2px;letter-spacing:.04em}
+.fi-empty{
+  text-align:center;padding:32px;color:var(--muted);
+  font-size:13px;letter-spacing:.12em;
+  background:var(--card2);border-radius:10px;border:1px dashed var(--border2)
+}
+.fi-ai-bar{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-top:16px;padding:12px 14px;
+  background:#f7f4ef;border:1px solid var(--border2);border-radius:9px
+}
+.fi-ai-info{font-size:11px;color:var(--muted2);letter-spacing:.06em;flex:1}
+.btn-ai-analyse{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  font-family:'Noto Serif TC',serif;font-size:12px;font-weight:600;
+  letter-spacing:.1em;padding:8px 18px;cursor:pointer;transition:filter .2s;
+  white-space:nowrap
+}
+.btn-ai-analyse:hover{filter:brightness(1.12)}
+.btn-ai-analyse:disabled{opacity:.6;cursor:default}
+::-webkit-scrollbar{height:3px;width:3px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.05)}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:2px}
+
+/* Print button */
+.btn-print{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--card);color:var(--accent);
+  border:1.5px solid var(--accent);border-radius:9px;
+  font-family:'Noto Serif TC',serif;font-size:12px;letter-spacing:.12em;
+  padding:9px 18px;cursor:pointer;transition:all .2s;font-weight:600;
+}
+.btn-print:hover{background:var(--accent);color:#fff}
+.btn-print svg{width:14px;height:14px;fill:currentColor}
+.print-bar{
+  display:none;align-items:center;gap:10px;flex-wrap:wrap;
+  background:linear-gradient(135deg,#fffbf3,#fff8e8);
+  border:1px solid rgba(138,107,42,.25);border-radius:10px;
+  padding:12px 16px;margin-top:10px;
+}
+.print-bar.visible{display:flex}
+.print-bar-info{font-size:12px;color:var(--muted2);letter-spacing:.06em;flex:1}
+.print-bar-info b{color:var(--accent)}
+
+/* Print preview section (hidden normally, shows in print) */
+#printSection{display:none}
+.ps-header{
+  text-align:center;padding:16px 0 12px;
+  border-bottom:2px solid var(--accent);margin-bottom:14px
+}
+.ps-h1{font-size:20pt;font-weight:900;letter-spacing:.15em;color:var(--accent);margin-bottom:4px}
+.ps-sub{font-size:10pt;color:var(--muted2);letter-spacing:.2em}
+.ps-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ps-meta-pill{background:#f5f2ed;border:1px solid rgba(0,0,0,.1);border-radius:14px;padding:4px 12px;font-size:9pt;color:var(--muted2)}
+.ps-meta-pill b{color:var(--accent)}
+.ps-analysis{margin-top:14px}
+.ps-analysis-title{font-size:13pt;font-weight:700;color:var(--accent);letter-spacing:.1em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid rgba(138,107,42,.2)}
+.ps-section{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,.08)}
+.ps-section:last-child{border-bottom:none}
+.ps-sec-title{font-size:11pt;font-weight:700;color:var(--text);margin-bottom:6px}
+.ps-sec-body{font-size:9.5pt;color:#3a3a4a;line-height:1.8}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.05)}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:2px}
+
+@media(max-width:640px){
+  .tab-btn{font-size:10px;padding:8px 2px}
+  .wx-grid{grid-template-columns:repeat(5,1fr)}
+  .ln-grid{grid-template-columns:repeat(6,1fr)}
+  .ss-analysis-grid,.health-grid{grid-template-columns:1fr}
+}
+
+/* ── PRINT STYLES ── */
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{background:#fff!important;padding:0!important;font-size:11pt}
+  .tab-bar,.input-card,.api-key-row,.btn-go,.btn-save,.btn-api-save,
+  .saved-list,#tab-saved,#tab-detail,
+  .save-modal{display:none!important}
+  .tab-pane{display:block!important}
+  #tab-main{display:block!important}
+  .page{max-width:100%!important;padding:0 8px!important}
+  .top-bar{padding:12px 0 8px!important;border-bottom:2px solid #8a6b2a!important}
+  .top-bar h1{font-size:18pt!important}
+  .sec-hd{padding:10px 0 6px!important;page-break-after:avoid}
+
+  /* Pillars */
+  .chart-table{min-width:0!important;width:100%!important}
+  .gz-big{font-size:26pt!important}
+
+  /* Five elements */
+  .wx-grid{grid-template-columns:repeat(5,1fr)!important}
+
+  /* Strength */
+  .strength-main{page-break-inside:avoid}
+
+  /* SS Analysis - 2 col in print */
+  .ss-analysis-grid{grid-template-columns:1fr 1fr!important}
+  .health-grid{grid-template-columns:1fr 1fr!important}
+
+  /* Da yun */
+  .dy-wrap{overflow:visible!important}
+  .dy-row{flex-wrap:wrap!important;min-width:0!important}
+  .dy-card{min-width:80px!important;margin-bottom:5px!important;page-break-inside:avoid}
+
+  /* Liu nian */
+  .ln-grid{grid-template-columns:repeat(10,1fr)!important}
+
+  /* AI Analysis */
+  .analysis-body{page-break-before:always}
+  .ar-section{page-break-inside:avoid}
+
+  /* Print section - only show if has content */
+  #printSection{display:block!important}
+  .print-hide{display:none!important}
+  .print-page-break{page-break-before:always}
+
+  /* Colors preserved */
+  .c-木{color:#2d7a3a!important} .c-火{color:#c03020!important}
+  .c-土{color:#7a4e1a!important} .c-金{color:#9a7800!important}
+  .c-水{color:#1a4a9a!important}
+}
+/* ── iPhone tweaks ── */
+.field input,.field select,.save-box input,.api-key-input-row input{font-size:16px!important}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.top-bar{padding-top:calc(24px + env(safe-area-inset-top))}
+button,.tab-btn,.dy-card,.ln-d,.saved-item{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
+@media(max-width:640px){
+  .input-row{gap:8px}
+  .field{min-width:calc(33% - 8px)}
+  .btn-row{width:100%}
+  .btn-go,.btn-save{flex:1;padding:12px}
+  .btn-lang{top:calc(24px + env(safe-area-inset-top))}
+  .ln-detail-grid{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="top-bar">
+  <h1 id="site-title">八 字 命 盤</h1>
+  <p id="site-sub">四柱推命 · 十神分析 · 健康 · 大運流年</p>
+  <button class="btn-lang" id="btnLang" onclick="toggleLang()">EN</button>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('main')" data-i18n="tab_main">命　盤</button>
+  <button class="tab-btn" onclick="switchTab('detail')" data-i18n="tab_detail">大運流年</button>
+  <button class="tab-btn" onclick="switchTab('saved')" data-i18n="tab_saved">已儲命盤</button>
+</div>
+
+<!-- TAB: 命盤 -->
+<div class="tab-pane active" id="tab-main">
+  <div class="input-card">
+    <div class="input-row">
+      <div class="field"><label data-i18n="lbl_gender">性別</label>
+        <select id="gender"><option value="f">女 ♀</option><option value="m">男 ♂</option></select></div>
+      <div class="field"><label data-i18n="lbl_year">年</label><input type="number" id="year" value="1997" min="1900" max="2099"></div>
+      <div class="field"><label data-i18n="lbl_month">月</label><input type="number" id="month" value="7" min="1" max="12"></div>
+      <div class="field"><label data-i18n="lbl_day">日</label><input type="number" id="day" value="1" min="1" max="31"></div>
+      <div class="field"><label data-i18n="lbl_hour">時辰</label>
+        <select id="hour">
+          <option value="0" selected>子23–01</option><option value="1">丑01–03</option>
+          <option value="2">寅03–05</option><option value="3">卯05–07</option>
+          <option value="4">辰07–09</option><option value="5">巳09–11</option>
+          <option value="6">午11–13</option><option value="7">未13–15</option>
+          <option value="8">申15–17</option><option value="9">酉17–19</option>
+          <option value="10">戌19–21</option><option value="11">亥21–23</option>
+        </select></div>
+      <div class="btn-row">
+        <button class="btn-go" onclick="run()" data-i18n="btn_calc">排 盤</button>
+        <button class="btn-save" onclick="openSaveModal()" data-i18n="btn_save">儲 存</button>
+      </div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="api-key-row" id="apiKeyRow">
+      <div class="api-key-label" data-i18n="api_label">🔑 Anthropic API Key（大運流年分析用）</div>
+      <div class="api-key-input-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off">
+        <button class="btn-api-save" onclick="saveApiKey()" data-i18n="api_btn">儲存 Key</button>
+      </div>
+      <div class="api-key-hint" id="apiKeyHint" data-i18n="api_hint">輸入 API Key 後方可使用 AI 運程分析。Key 只儲存於本地瀏覽器，不會上傳。</div>
+    </div>
+  </div>
+
+  <div id="out" style="display:none">
+    <div class="meta-row" id="metaRow"></div>
+    <div class="sec-hd" data-i18n="sec_pillars">四 柱 八 字</div>
+    <div class="pillars-wrap"><table class="chart-table" id="chartTable"></table></div>
+    <div class="sec-hd" data-i18n="sec_wx">五 行 分 析</div>
+    <div class="wx-grid" id="wxGrid"></div>
+    <div class="sec-hd" data-i18n="sec_strength">身 強 身 弱</div>
+    <div id="strengthWrap"></div>
+    <div class="sec-hd" data-i18n="sec_ss">命 格 十 神 分 析</div>
+    <div class="ss-analysis-grid" id="ssAnalysis"></div>
+    <div class="sec-hd" data-i18n="sec_health">八 字 健 康 分 析</div>
+    <div class="health-grid" id="healthGrid"></div>
+    <div class="sec-hd" data-i18n="sec_dayun">大 運</div>
+    <div class="qy-box" id="qyBox"></div>
+    <div class="dy-wrap"><div class="dy-row" id="dyRow"></div></div>
+    <div class="sec-hd" data-i18n="sec_liunian">流 年（六十年）</div>
+    <div class="ln-grid" id="lnGrid"></div>
+    <div class="sec-hd" data-i18n="sec_sslegend">十 神 速 覽</div>
+    <div class="ss-grid" id="ssLegend"></div>
+  </div>
+</div>
+
+<!-- TAB: 詳細流年大運 -->
+<div class="tab-pane" id="tab-detail">
+  <div id="detailEmpty" data-i18n="detail_empty" style="text-align:center;padding:50px;color:var(--muted);font-size:13px;letter-spacing:.1em">請先在「命盤」tab 排盤</div>
+  <div id="detailContent" style="display:none">
+    <div class="sec-hd" data-i18n="sec_detail_dy">選 擇 大 運</div>
+    <div class="dy-wrap"><div class="dy-row" id="dyRow2"></div></div>
+
+    <!-- 流年選擇 -->
+    <div class="sec-hd" data-i18n="sec_detail_ln">選 擇 流 年</div>
+    <div class="ln-detail-grid" id="lnDetailGrid"></div>
+
+    <!-- AI分析區 -->
+    <div id="aiAnalysisWrap" style="display:none">
+      <div class="sec-hd" data-i18n="sec_findings">干 支 關 係 發 現</div>
+      <div class="analysis-header" id="analysisHeader"></div>
+      <div class="analysis-body" id="analysisBody">
+        <div class="ai-loading" id="aiLoading" style="display:none">
+          <div class="ai-spinner"></div>
+          <div class="ai-loading-text" data-i18n="ai_loading">正在推算運程…</div>
+        </div>
+        <div id="aiResult"></div>
+      </div>
+      <!-- PRINT BAR -->
+      <div class="print-bar" id="printBar">
+        <div class="print-bar-info"><b data-i18n="print_info">📄 匯出命盤</b> — <span data-i18n="print_info_sub">命盤、大運流年及運程分析匯出為 PDF</span></div>
+        <button class="btn-print" onclick="exportPDF()">
+          <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+          <span data-i18n="print_btn">匯出 PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT SECTION (print only) -->
+<div id="printSection">
+  <div class="ps-header">
+    <div class="ps-h1">八 字 命 盤</div>
+    <div class="ps-sub" id="ps-sub"></div>
+  </div>
+  <div class="ps-meta" id="ps-meta"></div>
+  <div id="ps-chart-clone"></div>
+  <div class="print-page-break"></div>
+  <div id="ps-dayun-clone"></div>
+  <div id="ps-analysis" style="margin-top:14px">
+    <div class="ps-analysis-title" id="ps-analysis-title"></div>
+    <div id="ps-analysis-content"></div>
+  </div>
+</div>
+
+<!-- TAB: 已儲命盤 -->
+<div class="tab-pane" id="tab-saved">
+  <div data-i18n="saved_hint" style="margin-bottom:12px;font-size:11px;color:var(--muted);letter-spacing:.1em">點擊命盤即可載入</div>
+  <div class="saved-list" id="savedList"></div>
+</div>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="save-modal" id="saveModal">
+  <div class="save-box">
+    <h3 data-i18n="save_title">儲存命盤</h3>
+    <input type="text" id="saveName" placeholder="輸入名稱（如：媽媽、朋友A）" maxlength="20">
+    <div class="save-box-btns">
+      <button class="sbtn confirm" onclick="confirmSave()" data-i18n="save_confirm">儲 存</button>
+      <button class="sbtn cancel" onclick="closeSaveModal()" data-i18n="save_cancel">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// CORE DATA
+// ══════════════════════════════════════════════
+const S  = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const B  = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const SE = ['木','木','火','火','土','土','金','金','水','水'];
+const BE = ['水','土','木','木','土','火','火','土','金','金','土','水'];
+const SY = ['陽','陰','陽','陰','陽','陰','陽','陰','陽','陰'];
+const ELO= ['木','火','土','金','水'];
+const HIDDEN={
+  子:['癸'],丑:['己','癸','辛'],寅:['甲','丙','戊'],卯:['乙'],
+  辰:['戊','乙','癸'],巳:['丙','戊','庚'],午:['丁','己'],未:['己','丁','乙'],
+  申:['庚','壬','戊'],酉:['辛'],戌:['戊','辛','丁'],亥:['壬','甲']
+};
+const BTGS={子:'癸',丑:'己',寅:'甲',卯:'乙',辰:'戊',巳:'丙',午:'丁',未:'己',申:'庚',酉:'辛',戌:'戊',亥:'壬'};
+const NAYIN=['海中金','爐中火','大林木','路旁土','劍鋒金','山頭火','澗下水','城頭土','白鑞金','楊柳木','泉中水','屋上土','霹靂火','松柏木','長流水','沙中金','山下火','平地木','壁上土','金箔金','覆燈火','天河水','大驛土','釵釧金','桑柘木','大溪水','沙中土','天上火','石榴木','大海水'];
+const JIE=[[285,1,1],[315,2,2],[345,3,3],[15,4,4],[45,5,5],[75,6,6],[105,7,7],[135,8,8],[165,9,9],[195,10,10],[225,11,11],[255,0,12]];
+const MB=[2,4,6,8,0],HB=[0,2,4,6,8];
+const SEASONAL={木:{木:4,火:3,土:0,金:1,水:2},火:{木:2,火:4,土:3,金:0,水:1},金:{木:0,火:1,土:2,金:4,水:3},水:{木:3,火:0,土:1,金:2,水:4}};
+const HELP_SS=new Set(['比肩','劫財','正印','偏印']);
+const DRAIN_SS=new Set(['食神','傷官','正財','偏財','正官','七殺']);
+const NOW=2026;
+
+// Ten gods full info (from PDF ch4)
+const SS_FULL={
+  比肩:{cat:'比劫',side:'幫身',gender_m:'兄弟/朋友',gender_f:'姊妹/朋友',meaning:'事業合作、平輩競爭、固執己見',positive:'重情義、有恆心、獨立自主',negative:'固執、不善分享、破財競爭'},
+  劫財:{cat:'比劫',side:'幫身',gender_m:'兄弟/損友',gender_f:'姊妹/損友',meaning:'奪財、意外損失、人際是非',positive:'積極進取、反應敏捷、口才佳',negative:'破財、奪妻（男）、感情不順'},
+  食神:{cat:'食傷',side:'洩身',gender_m:'祖父/下屬',gender_f:'女兒',meaning:'才藝、福氣、壽元、享受',positive:'聰明有才華、溫和享樂、有口福',negative:'過於享受、懶散、不思進取'},
+  傷官:{cat:'食傷',side:'洩身',gender_m:'祖父/下屬',gender_f:'兒子',meaning:'才華外露、創意、打破規則',positive:'才華橫溢、創新思維、口才犀利',negative:'傲慢、剋夫（女）、易惹官非'},
+  偏財:{cat:'財星',side:'洩身',gender_m:'父親/情婦',gender_f:'父親',meaning:'偏財橫財、投資、風流',positive:'慷慨好客、人緣好、善投資',negative:'風流多情、破財、賭博'},
+  正財:{cat:'財星',side:'洩身',gender_m:'正妻/財富',gender_f:'父親',meaning:'正當收入、穩定財富',positive:'踏實勤勞、理財有道、重視金錢',negative:'守財奴、過份現實、佔有慾強'},
+  七殺:{cat:'官殺',side:'剋身',gender_m:'兒子/上司',gender_f:'丈夫/情人',meaning:'偏官壓力、挑戰、行動力',positive:'衝勁十足、勇於挑戰、執行力強',negative:'衝動鹵莽、易惹禍、感情複雜（女）'},
+  正官:{cat:'官殺',side:'剋身',gender_m:'女兒/上司',gender_f:'丈夫',meaning:'名譽地位、官職、守法',positive:'正直有原則、有責任感、守規律',negative:'保守不靈活、膽小怕事、壓力大'},
+  偏印:{cat:'印星',side:'幫身',gender_m:'後母/長輩',gender_f:'後母',meaning:'梟神、宗教藝術、孤獨',positive:'藝術天分、宗教哲學、多才多藝',negative:'孤僻、多憂慮、奪食（剋食神）'},
+  正印:{cat:'印星',side:'幫身',gender_m:'母親/長輩',gender_f:'母親',meaning:'母愛庇護、學習、慈悲',positive:'慈悲為懷、學習能力強、貴人扶助',negative:'依賴懶惰、優柔寡斷'},
+};
+
+// Health data from PDF ch7
+const HEALTH_DATA={
+  木:{organs:'肝膽、神經、筋骨、四肢',excess:'肝火旺、神經痛、皮膚病、易跌傷',deficient:'肝膽虛弱、四肢無力、筋骨痠痛、神經衰弱'},
+  火:{organs:'心臟、小腸、眼睛、血管',excess:'心火旺、眼疾、失眠、心跳過速',deficient:'心血衰弱、貧血、視力差、小腸毛病'},
+  土:{organs:'脾胃、消化系統、肌肉',excess:'消化不良、胃脹、肌肉勞損',deficient:'脾胃虛弱、腸胃炎、食慾不振'},
+  金:{organs:'肺部、大腸、皮膚、鼻',excess:'肺熱、咳嗽、皮膚病、鼻敏感',deficient:'肺氣虛、大腸炎、皮膚乾燥'},
+  水:{organs:'腎臟、膀胱、泌尿、耳',excess:'腎水過旺、水腫、耳鳴',deficient:'腎虛、膀胱炎、聽覺受損、生殖系統弱'},
+};
+
+// ══════════════════════════════════════════════
+// ASTRONOMY
+// ══════════════════════════════════════════════
+function sunL(jd){const n=jd-2451545,L=((280.460+0.9856474*n)%360+360)%360,g=((357.528+0.9856003*n)%360+360)%360*Math.PI/180;return((L+1.915*Math.sin(g)+0.020*Math.sin(2*g))%360+360)%360;}
+function fJD(lon,a){const d=365.24219878/360;let j=a;for(let i=0;i<9;i++){let x=lon-sunL(j);if(x>180)x-=360;if(x<-180)x+=360;j+=x*d;}return j;}
+function gJD(y,m,d){const a=Math.floor((14-m)/12),yr=y+4800-a,mo=m+12*a-3;return d+Math.floor((153*mo+2)/5)+365*yr+Math.floor(yr/4)-Math.floor(yr/100)+Math.floor(yr/400)-32045;}
+function jG(jd){const h=jd+8/24;let z=Math.floor(h+0.5);let a=z;if(z>=2299161){const al=Math.floor((z-1867216.25)/36524.25);a=z+1+al-Math.floor(al/4);}const b=a+1524,c=Math.floor((b-122.1)/365.25),d2=Math.floor(365.25*c),e=Math.floor((b-d2)/30.6001);const mo=e<14?e-1:e-13;return{y:mo>2?c-4716:c-4715,m:mo,d:b-d2-Math.floor(30.6001*e)};}
+function jieJD(y,ji){return fJD(JIE[ji][0],gJD(y,JIE[ji][2],7));}
+
+// ══════════════════════════════════════════════
+// PILLARS
+// ══════════════════════════════════════════════
+function yPillar(y,m,d){const lJD=jieJD(y,1),bJD=gJD(y,m,d),lDt=jG(lJD),lDJD=gJD(lDt.y,lDt.m,lDt.d),eff=bJD<lDJD?y-1:y,idx=((eff-1984)%60+60)%60;return{s:S[idx%10],b:B[idx%12],si:idx%10,bi:idx%12};}
+function mPillar(y,m,d,ySI){const ji=m-1,jJD=jieJD(y,ji),jDt=jG(jJD),jDJD=gJD(jDt.y,jDt.m,jDt.d),bJD=gJD(y,m,d);let bi=bJD>=jDJD?JIE[ji][1]:JIE[(ji-1+12)%12][1];const si=(MB[ySI%5]+(bi-2+12)%12)%10;return{s:S[si],b:B[bi],si,bi};}
+function dPillar(y,m,d){const idx=((gJD(y,m,d)-gJD(1900,1,1))%60+10+60)%60;return{s:S[idx%10],b:B[idx%12],si:idx%10,bi:idx%12};}
+function hPillar(dsi,hbi){return{s:S[(HB[dsi%5]+hbi)%10],b:B[hbi],si:(HB[dsi%5]+hbi)%10,bi:hbi};}
+function nayin(s,b){const si=S.indexOf(s),bi=B.indexOf(b);for(let i=0;i<60;i++)if(i%10===si&&i%12===bi)return NAYIN[Math.floor(i/2)];return'';}
+function yzGZ(y){const idx=((y-1984)%60+60)%60;return{s:S[idx%10],b:B[idx%12],si:idx%10,bi:idx%12};}
+
+// ══════════════════════════════════════════════
+// TEN GODS
+// ══════════════════════════════════════════════
+function elRel(d,t){const di=ELO.indexOf(d),ti=ELO.indexOf(t);if(di===ti)return'same';if(ti===(di+1)%5)return'gen';if(ti===(di+2)%5)return'ctrl';if(ti===(di+4)%5)return'genBy';if(ti===(di+3)%5)return'ctrlBy';return'same';}
+function shiShen(dsi,tsi){if(tsi<0)return'—';const d=SE[dsi],t=SE[tsi],same=SY[dsi]===SY[tsi],r=elRel(d,t);if(r==='same')return same?'比肩':'劫財';if(r==='gen')return same?'食神':'傷官';if(r==='ctrl')return same?'偏財':'正財';if(r==='ctrlBy')return same?'七殺':'正官';if(r==='genBy')return same?'偏印':'正印';return'—';}
+function ssB(dsi,b){const rep=BTGS[b];if(!rep)return'—';return shiShen(dsi,S.indexOf(rep));}
+
+// ══════════════════════════════════════════════
+// QI YUN
+// ══════════════════════════════════════════════
+function getSeason(bi){if([2,3,4].includes(bi))return'木';if([5,6,7].includes(bi))return'火';if([8,9,10].includes(bi))return'金';return'水';}
+function qiYun(y,m,d,gender,ySI){
+  const yang=ySI%2===0,fwd=(yang&&gender==='m')||(!yang&&gender==='f'),bJD=gJD(y,m,d);
+  let dt=30;
+  if(fwd){for(let i=1;i<=14;i++){const mm=(m-1+i)%12,yy=y+Math.floor((m-1+i)/12),jd=jieJD(yy,mm),g=jG(jd),jjd=gJD(g.y,g.m,g.d);if(jjd>bJD){dt=jjd-bJD;break;}}}
+  else{for(let i=0;i<=14;i++){const mm=((m-1-i)%12+12)%12,yy=y+Math.floor((m-1-i)/12),jd=jieJD(yy,mm),g=jG(jd),jjd=gJD(g.y,g.m,g.d);if(jjd<bJD){dt=bJD-jjd;break;}}}
+  const tot=dt/3;let yrs=Math.floor(tot),mos=Math.round((tot-yrs)*12);if(mos>=12){yrs++;mos=0;}
+  return{yrs,mos,fwd};
+}
+function getDaYun(mp,fwd,startAge,birthYear){
+  return Array.from({length:9},(_,i)=>{
+    const off=fwd?i+1:-(i+1),si=((mp.si+off)%10+10)%10,bi=((mp.bi+off)%12+12)%12,age=startAge+i*10;
+    return{s:S[si],b:B[bi],si,bi,age,age2:age+9,wst:birthYear+age};
+  });
+}
+
+// ══════════════════════════════════════════════
+// STRENGTH
+// ══════════════════════════════════════════════
+function calcStrength(yp,mp,dp,hp,DSI){
+  const dayEl=SE[DSI],season=getSeason(mp.bi),ss4=SEASONAL[season][dayEl];
+  let help=0,drain=0,breakdown=[];
+  function sc(si,w,name,isBranch,brChar){
+    const ss2=shiShen(DSI,si),el=SE[si],es=SEASONAL[season][el],f=(es+2)/6,pts=+(w*f).toFixed(1);
+    const label=isBranch?`${name}${brChar}→${S[si]}`:`${name}${S[si]}`;
+    if(HELP_SS.has(ss2)){help+=pts;breakdown.push({label,ss2,pts,type:'help'});}
+    else if(DRAIN_SS.has(ss2)){drain+=pts;breakdown.push({label,ss2,pts:-pts,type:'drain'});}
+  }
+  function scB(bi,w,name){const rep=BTGS[B[bi]];if(rep)sc(S.indexOf(rep),w,name,true,B[bi]);}
+  sc(yp.si,2,'年干');scB(yp.bi,2,'年支');sc(mp.si,3,'月干');scB(mp.bi,5,'月支');
+  scB(dp.bi,3,'日支');sc(hp.si,2,'時干');scB(hp.bi,2,'時支');
+  const net=help-drain;
+  const seasonLbl=['死','囚','休','相','旺'][ss4];
+  let verdict,cls,desc;
+  const base=`月令${B[mp.bi]}月，日主${dayEl}為「${seasonLbl}」`;
+  if(ss4>=3&&net>=0){verdict='身　強';cls='strong';desc=`${base}（得令），幫身${help.toFixed(1)} ≥ 洩剋${drain.toFixed(1)}。宜食傷洩秀、財官為用。`;}
+  else if(ss4>=3&&net<0){verdict='身　弱';cls='weak';desc=`${base}（得令），但洩剋${drain.toFixed(1)} > 幫身${help.toFixed(1)}。宜比劫印星扶助。`;}
+  else if(ss4<=1&&net>2){verdict='身　強';cls='strong';desc=`${base}（失令），但幫身${help.toFixed(1)}遠超洩剋${drain.toFixed(1)}，仍強。`;}
+  else if(ss4<=1&&net<-1){verdict='身　弱';cls='weak';desc=`${base}（失令），洩剋${drain.toFixed(1)} > 幫身${help.toFixed(1)}，氣衰。`;}
+  else if(net>1){verdict='偏　強';cls='strong';desc=`${base}，幫身${help.toFixed(1)}略勝洩剋${drain.toFixed(1)}，日主偏強。`;}
+  else if(net<-1){verdict='偏　弱';cls='weak';desc=`${base}，洩剋${drain.toFixed(1)}略勝幫身${help.toFixed(1)}，日主偏弱。`;}
+  else{verdict='中　和';cls='balanced';desc=`${base}，幫洩相近（幫${help.toFixed(1)}/洩${drain.toFixed(1)}），命局中和。`;}
+  return{verdict,cls,desc,help,drain,net,ss4,seasonLbl,breakdown};
+}
+
+// ══════════════════════════════════════════════
+// RENDER HELPERS
+// ══════════════════════════════════════════════
+function ssSpan(name){if(!name||name==='—')return`<span class="ss ss-none">—</span>`;return`<span class="ss ss-${name}">${name}</span>`;}
+function ssBadge(name){if(!name||name==='—')return`<span class="ss-badge ss-none">—</span>`;return`<span class="ss-badge ss-${name}">${name}</span>`;}
+function elTag(el){return`<span class="ss" style="color:var(--${el});background:var(--${el}bg);border-color:var(--${el}bd)">${el}</span>`;}
+function gz60(y){const idx=((y-1984)%60+60)%60;return S[idx%10]+B[idx%12];}
+
+
+// ══════════════════════════════════════════════
+// I18N — BILINGUAL SUPPORT
+// ══════════════════════════════════════════════
+let LANG = 'zh';
+
+const I18N = {
+  zh: {
+    site_title: '八 字 命 盤',
+    site_sub: '四柱推命 · 十神分析 · 健康 · 大運流年',
+    tab_main: '命　盤', tab_detail: '大運流年', tab_saved: '已儲命盤',
+    btn_calc: '排　盤', btn_save: '儲　存', btn_lang: 'EN',
+    lbl_gender: '性別', lbl_year: '年', lbl_month: '月', lbl_day: '日', lbl_hour: '時辰',
+    gender_f: '女 ♀', gender_m: '男 ♂',
+    hour_names: ['子 23–01','丑 01–03','寅 03–05','卯 05–07','辰 07–09','巳 09–11',
+                 '午 11–13','未 13–15','申 15–17','酉 17–19','戌 19–21','亥 21–23'],
+    sec_pillars: '四 柱 八 字', sec_wx: '五 行 分 析', sec_strength: '身 強 身 弱',
+    sec_ss: '命 格 十 神 分 析', sec_health: '八 字 健 康 分 析',
+    sec_dayun: '大 運', sec_liunian: '流 年（六十年）', sec_sslegend: '十 神 速 覽',
+    sec_findings: '干 支 關 係 發 現', sec_detail_dy: '選 擇 大 運', sec_detail_ln: '選 擇 流 年',
+    detail_empty: '請先在「命盤」tab 排盤',
+    saved_hint: '點擊命盤即可載入', saved_empty: '尚未儲存任何命盤',
+    save_title: '儲存命盤', save_placeholder: '輸入名稱（如：媽媽、朋友A）',
+    save_confirm: '儲 存', save_cancel: '取 消',
+    api_label: '🔑 Anthropic API Key（大運流年分析用）',
+    api_placeholder: 'sk-ant-...', api_btn: '儲存 Key',
+    api_hint: '輸入 API Key 後方可使用 AI 運程分析。Key 只儲存於本地瀏覽器，不會上傳。',
+    api_saved_hint: 'API Key 已就緒，可使用 AI 運程分析。',
+    api_saved_btn: '✓ 已儲存',
+    findings_empty: '此大運流年與命盤無天干相合相剋、地支相沖相刑相害相破及三合三會',
+    fi_ai_info: '以上為干支關係客觀列示。如需 AI 運程推斷分析：',
+    fi_ai_btn: '🤖 AI 運程分析',
+    ai_loading: '正在推算運程…',
+    ai_need_key: '需要 API Key',
+    ai_need_key_desc: '請在上方「命盤」Tab 輸入你嘅 Anthropic API Key',
+    print_info: '📄 匯出命盤',
+    print_info_sub: '命盤、大運流年及運程分析匯出為 PDF',
+    print_btn: '匯出 PDF', print_ing: '列印中…',
+    qiyun_fwd: '陽年順運', qiyun_rev: '陰年逆運',
+    qiyun_tpl: (g,dir,y,m,sy) => `${g} · ${dir} · 出生後 <b>${y}</b> 歲 <b>${m}</b> 個月起運 | 首大運始於 <b>${sy}</b> 年`,
+    meta_zodiac: '生肖', meta_year: '年柱', meta_month: '月柱', meta_daymaster: '日主',
+    male: '男命', female: '女命',
+    saved_del_confirm: '確定刪除？',
+    cur_yun: '▶ 現運',
+    cat_labels: {
+      '大運天干':'大運天干 × 命盤天干','流年天干':'流年天干 × 命盤天干',
+      '大運×流年天干':'大運天干 × 流年天干','大運地支':'大運地支 × 命盤地支',
+      '流年地支':'流年地支 × 命盤地支','大運×流年地支':'大運地支 × 流年地支',
+      '三合局':'三合局（大運+流年+命盤）','三會局':'三會局（大運+流年+命盤）'
+    },
+    type_labels: {'合':'天干合','剋':'天干剋','六合':'六 合','六沖':'六 沖','相刑':'相 刑','相害':'相 害','相破':'相 破','三合':'三合局','三會':'三會局'},
+    dayun_sec_title: '大 運 流 年',
+    ah_label_dy: '大運', ah_label_ln: '流年',
+    strength_labels: {strong:'身　強',sstrong:'偏　強',balanced:'中　和',sweak:'偏　弱',weak:'身　弱'},
+    season_labels: {旺:'旺',相:'相',休:'休',囚:'囚',死:'死'},
+    wx_labels: {缺:'缺',極旺:'極旺',旺:'旺',中:'中',弱:'弱'},
+  },
+  en: {
+    site_title: 'BaZi Chart',
+    site_sub: 'Four Pillars · Ten Gods · Health · Luck Cycles',
+    tab_main: 'Chart', tab_detail: 'Luck & Year', tab_saved: 'Saved',
+    btn_calc: 'Calculate', btn_save: 'Save', btn_lang: '中文',
+    lbl_gender: 'Gender', lbl_year: 'Year', lbl_month: 'Month', lbl_day: 'Day', lbl_hour: 'Hour',
+    gender_f: 'Female ♀', gender_m: 'Male ♂',
+    hour_names: ['Zǐ 23–01','Chǒu 01–03','Yín 03–05','Mǎo 05–07','Chén 07–09','Sì 09–11',
+                 'Wǔ 11–13','Wèi 13–15','Shēn 15–17','Yǒu 17–19','Xū 19–21','Hài 21–23'],
+    sec_pillars: 'Four Pillars', sec_wx: 'Five Elements', sec_strength: 'Day Master Strength',
+    sec_ss: 'Ten Gods Analysis', sec_health: 'Health Analysis',
+    sec_dayun: 'Major Luck Cycles', sec_liunian: 'Annual Luck (60 Years)', sec_sslegend: 'Ten Gods Reference',
+    sec_findings: 'Stem–Branch Interactions', sec_detail_dy: 'Select Luck Cycle', sec_detail_ln: 'Select Year',
+    detail_empty: 'Please calculate a chart in the Chart tab first',
+    saved_hint: 'Click a profile to load it',  saved_empty: 'No saved profiles yet',
+    save_title: 'Save Profile', save_placeholder: 'Enter a name (e.g. Mum, Friend A)',
+    save_confirm: 'Save', save_cancel: 'Cancel',
+    api_label: '🔑 Anthropic API Key (for AI fortune analysis)',
+    api_placeholder: 'sk-ant-...', api_btn: 'Save Key',
+    api_hint: 'Enter your API Key to enable AI fortune analysis. Stored locally only, never uploaded.',
+    api_saved_hint: 'API Key ready. AI fortune analysis enabled.',
+    api_saved_btn: '✓ Saved',
+    findings_empty: 'No stem combinations, clashes, penalties, harms, destructions or three-harmony formations found',
+    fi_ai_info: 'Above are objective stem–branch findings. For AI interpretation:',
+    fi_ai_btn: '🤖 AI Fortune Analysis',
+    ai_loading: 'Analysing fortune…',
+    ai_need_key: 'API Key Required',
+    ai_need_key_desc: 'Please enter your Anthropic API Key in the Chart tab above',
+    print_info: '📄 Export Chart',
+    print_info_sub: 'Export chart, luck cycles and fortune analysis as PDF',
+    print_btn: 'Export PDF', print_ing: 'Printing…',
+    qiyun_fwd: 'Yang year — forward cycles', qiyun_rev: 'Yin year — reverse cycles',
+    qiyun_tpl: (g,dir,y,m,sy) => `${g} · ${dir} · Cycles begin at age <b>${y}</b> yr <b>${m}</b> mo | First cycle from <b>${sy}</b>`,
+    meta_zodiac: 'Zodiac', meta_year: 'Year Pillar', meta_month: 'Month Pillar', meta_daymaster: 'Day Master',
+    male: 'Male', female: 'Female',
+    saved_del_confirm: 'Delete this profile?',
+    cur_yun: '▶ Current',
+    cat_labels: {
+      '大運天干':'Luck Stem × Chart Stems','流年天干':'Year Stem × Chart Stems',
+      '大運×流年天干':'Luck Stem × Year Stem','大運地支':'Luck Branch × Chart Branches',
+      '流年地支':'Year Branch × Chart Branches','大運×流年地支':'Luck Branch × Year Branch',
+      '三合局':'Three-Harmony (Luck+Year+Chart)','三會局':'Three-Direction (Luck+Year+Chart)'
+    },
+    type_labels: {'合':'Harmony','剋':'Control','六合':'Six-Harmony','六沖':'Six-Clash','相刑':'Penalty','相害':'Harm','相破':'Destruction','三合':'3-Harmony','三會':'3-Direction'},
+    dayun_sec_title: 'Luck Cycles & Annual Fortune',
+    ah_label_dy: 'Luck', ah_label_ln: 'Year',
+    strength_labels: {strong:'Strong',sstrong:'Slightly Strong',balanced:'Balanced',sweak:'Slightly Weak',weak:'Weak'},
+    season_labels: {旺:'Dominant',相:'Prosperous',休:'Resting',囚:'Imprisoned',死:'Extinct'},
+    wx_labels: {缺:'Missing',極旺:'Dominant',旺:'Strong',中:'Moderate',弱:'Weak'},
+  }
+};
+
+function t(key){ return I18N[LANG][key] || I18N.zh[key] || key; }
+
+function toggleLang(){
+  LANG = LANG === 'zh' ? 'en' : 'zh';
+  const btn = document.getElementById('btnLang');
+  btn.textContent = t('btn_lang');
+  btn.classList.toggle('en', LANG==='en');
+  applyI18N();
+  // Re-render if chart is shown
+  if(G.yp) run();
+}
+
+function applyI18N(){
+  const T = I18N[LANG];
+  // Titles
+  document.getElementById('site-title').textContent = T.site_title;
+  document.getElementById('site-sub').textContent = T.site_sub;
+  // Tabs
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(T[key]) el.textContent = T[key];
+  });
+  // Input labels & selects
+  const gSel = document.getElementById('gender');
+  if(gSel){
+    gSel.options[0].text = T.gender_f;
+    gSel.options[1].text = T.gender_m;
+  }
+  const hSel = document.getElementById('hour');
+  if(hSel) T.hour_names.forEach((n,i)=>{ hSel.options[i].text=n; });
+  // API key section
+  const apiInp = document.getElementById('apiKeyInput');
+  if(apiInp) apiInp.placeholder = T.api_placeholder;
+  // Saved hint
+  const sh = document.querySelector('#tab-saved > div:first-child');
+  if(sh) sh.textContent = T.saved_hint;
+  // Detail empty
+  const de = document.getElementById('detailEmpty');
+  if(de) de.textContent = T.detail_empty;
+}
+
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let G={yp:null,mp:null,dp:null,hp:null,DSI:null,cycles:null,birthYear:null,gender:null,qy:null};
+let apiKey='';
+
+function loadApiKey(){
+  try{ apiKey=localStorage.getItem('bazi_api_key')||''; }catch(e){ apiKey=''; }
+  const inp=document.getElementById('apiKeyInput');
+  if(inp && apiKey){ inp.value=apiKey; updateApiKeyUI(true); }
+}
+
+function saveApiKey(){
+  const inp=document.getElementById('apiKeyInput');
+  const key=(inp?.value||'').trim();
+  if(!key){ showErr('請輸入有效嘅 API Key'); return; }
+  if(!key.startsWith('sk-ant-')){ showErr('API Key 格式唔正確，應以 sk-ant- 開頭'); return; }
+  apiKey=key;
+  try{ localStorage.setItem('bazi_api_key', key); }catch(e){}
+  updateApiKeyUI(true);
+}
+
+function updateApiKeyUI(saved){
+  const btn=document.getElementById('apiKeyRow')?.querySelector('.btn-api-save');
+  const hint=document.getElementById('apiKeyHint');
+  if(saved && btn){ btn.textContent=t('api_saved_btn'); btn.classList.add('saved'); }
+  if(saved && hint){ hint.textContent=t('api_saved_hint'); }
+}
+
+// ══════════════════════════════════════════════
+// MAIN RUN
+// ══════════════════════════════════════════════
+function run(){
+  const eb=document.getElementById('err');eb.style.display='none';
+  const gender=document.getElementById('gender').value;
+  const yr=+document.getElementById('year').value;
+  const mo=+document.getElementById('month').value;
+  const dy=+document.getElementById('day').value;
+  const hbr=+document.getElementById('hour').value;
+  if(!yr||yr<1900||yr>2099){showErr('年份須在1900–2099');return;}
+  if(!mo||mo<1||mo>12){showErr('月份須在1–12');return;}
+  if(!dy||dy<1||dy>31){showErr('日期須在1–31');return;}
+
+  const yp=yPillar(yr,mo,dy),mp=mPillar(yr,mo,dy,yp.si),dp=dPillar(yr,mo,dy),hp=hPillar(dp.si,hbr);
+  const DSI=dp.si;
+  const qy=qiYun(yr,mo,dy,gender,yp.si);
+  const cycles=getDaYun(mp,qy.fwd,qy.yrs,yr);
+  G={yp,mp,dp,hp,DSI,cycles,birthYear:yr,gender,qy,mo,dy,hbr};
+
+  // META
+  const zodiac=['鼠','牛','虎','兔','龍','蛇','馬','羊','猴','雞','狗','豬'];
+  document.getElementById('metaRow').innerHTML=`
+    <span class="meta-pill">${gender==='m'?t('male')+' ♂':t('female')+' ♀'}</span>
+    <span class="meta-pill">${yr}${LANG==='en'?'-':'年'}${mo}${LANG==='en'?'-':'月'}${dy}${LANG==='en'?'':' 日'}</span>
+    <span class="meta-pill">${t('meta_zodiac')} <b>${zodiac[yp.bi]}</b></span>
+    <span class="meta-pill">${t('meta_year')} <b>${yp.s}${yp.b}</b></span>
+    <span class="meta-pill">${t('meta_month')} <b>${mp.s}${mp.b}</b></span>
+    <span class="meta-pill">${t('meta_daymaster')} <b class="c-${SE[DSI]}">${dp.s}</b>（${SY[DSI]}${SE[DSI]}）</span>
+  `;
+
+  // PILLARS
+  const disp=[{lbl:'時　柱',p:hp,day:false},{lbl:'日　柱',p:dp,day:true},{lbl:'月　柱',p:mp,day:false},{lbl:'年　柱',p:yp,day:false}];
+  let th=`<thead><tr>${disp.map(c=>`<th class="col-hd${c.day?' day-hd':''}">${c.lbl}</th>`).join('')}</tr></thead><tbody><tr>`;
+  for(const c of disp){
+    const p=c.p,sEl=SE[p.si],bEl=BE[p.bi];
+    const ss_s=c.day?'日主':shiShen(DSI,p.si),ss_b=ssB(DSI,p.b);
+    const hids=(HIDDEN[p.b]||[]).map(h=>{const hsi=S.indexOf(h),hss=shiShen(DSI,hsi);return`<div class="hi"><span class="hi-char c-${SE[hsi]}">${h}</span><span class="hi-ss">${hss}</span></div>`;}).join('');
+    th+=`<td class="pcell${c.day?' day-col':''}"><div class="pi">
+      <div class="stem-block">${ssBadge(ss_s)}<span class="gz-big c-${sEl}">${p.s}</span><div class="gz-info">${SY[p.si]}·${sEl}</div></div>
+      <div class="pc-div"></div>
+      <div class="branch-block">${ssBadge(ss_b)}<span class="gz-big c-${bEl}">${p.b}</span><div class="gz-info">${bEl}</div></div>
+      <div class="hidden-block"><div class="hidden-lbl">藏干</div><div class="hidden-items">${hids}</div></div>
+      <div class="nayin-lbl">${nayin(p.s,p.b)}</div>
+    </div></td>`;
+  }
+  th+=`</tr></tbody>`;
+  document.getElementById('chartTable').innerHTML=th;
+
+  // WUXING
+  const cnt={木:0,火:0,土:0,金:0,水:0};
+  for(const p of [hp,dp,mp,yp]){cnt[SE[p.si]]++;cnt[BE[p.bi]]++;}
+  const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+  document.getElementById('wxGrid').innerHTML=['金','木','水','火','土'].map(el=>{
+    const c2=cnt[el],pct=Math.round(c2/tot*100),note=c2===0?'缺':c2>=4?'極旺':c2===3?'旺':c2===2?'中':'弱';
+    return`<div class="wx ${el}"><div class="wx-n">${el}</div><div class="wx-c">${c2}</div><div class="wx-bar"><div class="wx-fill" style="width:${pct}%"></div></div><div class="wx-s">${pct}%·${note}</div></div>`;
+  }).join('');
+
+  // STRENGTH
+  renderStrength(calcStrength(yp,mp,dp,hp,DSI));
+
+  // TEN GODS ANALYSIS
+  renderSSAnalysis(yp,mp,dp,hp,DSI,gender);
+
+  // HEALTH
+  renderHealth(cnt,DSI,mp.bi,calcStrength(yp,mp,dp,hp,DSI));
+
+  // DAYUN
+  document.getElementById('qyBox').innerHTML=t('qiyun_tpl')(gender==='m'?t('male'):t('female'),qy.fwd?t('qiyun_fwd'):t('qiyun_rev'),qy.yrs,qy.mos,yr+qy.yrs);
+  renderDaYun('dyRow',cycles,DSI,yr,false);
+
+  // LIU NIAN MINI
+  document.getElementById('lnGrid').innerHTML=Array.from({length:60},(_,i)=>{
+    const y=yr+i,idx=((y-1984)%60+60)%60,st=S[idx%10],br=B[idx%12],sEl=SE[idx%10];
+    return`<div class="ln${y===NOW?' cur':''}"><div class="ln-age">${i+1}歲</div><div class="ln-gz c-${sEl}">${st}${br}</div><div class="ln-y">${y}</div></div>`;
+  }).join('');
+
+  // SS LEGEND
+  document.getElementById('ssLegend').innerHTML=Object.entries(SS_FULL).map(([n,d])=>`<div class="ss-item"><span class="ss-nm ss-${n}">${n}</span><span class="ss-dc">${d.meaning}</span></div>`).join('');
+
+  document.getElementById('out').style.display='block';
+
+  // Update detail tab
+  renderDetailTab();
+  document.getElementById('detailEmpty').style.display='none';
+  document.getElementById('detailContent').style.display='block';
+}
+
+function renderStrength(res){
+  const{verdict,cls,desc,help,drain,net,ss4,seasonLbl,breakdown}=res;
+  const pct=Math.min(100,Math.max(0,(net+15)/30*100));
+  const r=34,circ=2*Math.PI*r,dl=(pct/100)*circ*0.75;
+  const col=cls==='strong'?'#c05030':cls==='weak'?'#2a5a9a':'#3a8a4a';
+  const netStr=net>=0?`+${net.toFixed(1)}`:net.toFixed(1);
+  const dial=`<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" fill="none" stroke="#e8e4de" stroke-width="7" stroke-dasharray="${circ*.75} ${circ}" stroke-dashoffset="${circ*.125}" stroke-linecap="round"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${dl} ${circ}" stroke-dashoffset="${circ*.125}" stroke-linecap="round"/></svg>`;
+  const bdown=breakdown.map(b=>`<div class="sb-item"><span class="sb-lbl">${b.label}（${b.ss2}）</span><span class="sb-v ${b.type==='help'?'pos':'neg'}">${b.pts>0?'+':''}${b.pts}</span></div>`).join('');
+  document.getElementById('strengthWrap').innerHTML=`
+    <div class="strength-main">
+      <div class="strength-dial">${dial}<div class="sd-text"><span class="sd-num" style="color:${col}">${netStr}</span><span class="sd-lbl">淨分</span></div></div>
+      <div class="strength-info">
+        <div class="sv ${cls}">${verdict}</div>
+        <div class="strength-sub">${desc}</div>
+        <div class="strength-sub" style="margin-top:4px">幫身：<b>+${help.toFixed(1)}</b> | 洩剋：<b>-${drain.toFixed(1)}</b> | 月令：<b>${seasonLbl}</b>（${ss4}/4）</div>
+      </div>
+    </div>
+    <div class="sb-grid">${bdown}</div>`;
+}
+
+function renderSSAnalysis(yp,mp,dp,hp,DSI,gender){
+  // Collect all ten gods in the chart
+  const found={};
+  function addSS(si,pos){const ss2=shiShen(DSI,si);if(ss2&&ss2!=='—'){if(!found[ss2])found[ss2]=[];found[ss2].push(pos);}}
+  addSS(yp.si,'年干');addSS(S.indexOf(BTGS[yp.b]),'年支');
+  addSS(mp.si,'月干');addSS(S.indexOf(BTGS[mp.b]),'月支');
+  addSS(S.indexOf(BTGS[dp.b]),'日支');
+  addSS(hp.si,'時干');addSS(S.indexOf(BTGS[hp.b]),'時支');
+  // Also hidden stems
+  for(const [p,pil] of [['年',yp],['月',mp],['日',dp],['時',hp]]){
+    for(const h of (HIDDEN[pil.b]||[])){const hsi=S.indexOf(h),ss2=shiShen(DSI,hsi);if(ss2&&ss2!=='—'){if(!found[ss2])found[ss2]=[];found[ss2].push(`${p}支藏${h}`);}}
+  }
+  const html=Object.entries(SS_FULL).map(([name,info])=>{
+    const positions=found[name]||[];
+    const present=positions.length>0;
+    const side=HELP_SS.has(name)?'幫身':'洩剋';
+    return`<div class="ssa-card">
+      <div class="ssa-head">
+        <span class="ssa-name ss-${name}">${name}</span>
+        <span class="ssa-category">${info.cat} · ${side}</span>
+        ${present?`<span style="font-size:10px;color:var(--木);background:var(--木bg);border:1px solid var(--木bd);border-radius:4px;padding:1px 6px;font-weight:600">有</span>`:''}
+      </div>
+      ${present?`<div class="ssa-pos">出現位置：${positions.join('、')}</div>`:'<div class="ssa-pos" style="color:var(--muted)">命局未見</div>'}
+      <div class="ssa-desc">
+        代表：${gender==='m'?info.gender_m:info.gender_f} ·  ${info.meaning}<br>
+        優：${info.positive}<br>缺：${info.negative}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('ssAnalysis').innerHTML=html;
+}
+
+function renderHealth(cnt,DSI,monthBi,strRes){
+  const season=getSeason(monthBi);
+  const html=Object.entries(HEALTH_DATA).map(([el,info])=>{
+    const c=cnt[el],seasonScore=SEASONAL[season][el];
+    const statusLbl=['死','囚','休','相','旺'][seasonScore];
+    let status,statusCls,desc;
+    if(c===0){status='缺失';statusCls='warn';desc=`命局${el}行缺失，需留意${info.deficient}。宜補充${el}行能量。`;}
+    else if(c>=3&&seasonScore>=3){status='過旺';statusCls='warn';desc=`${el}行過旺（${c}個），月令又「${statusLbl}」。需防${info.excess}。`;}
+    else if(c>=3){status='偏旺';statusCls='mid';desc=`${el}行較旺（${c}個）。月令「${statusLbl}」，稍注意${info.excess}。`;}
+    else if(seasonScore<=1&&c<=1){status='偏弱';statusCls='warn';desc=`${el}行弱（${c}個），月令「${statusLbl}」。易有${info.deficient}。`;}
+    else{status='平和';statusCls='ok';desc=`${el}行（${c}個）尚屬平衡，月令「${statusLbl}」。${info.organs}健康狀況一般。`;}
+    return`<div class="health-card">
+      <div class="health-head">
+        <div class="health-el ${el}">${el}</div>
+        <div class="health-organ">${info.organs}</div>
+        <span class="health-status ${statusCls}">${status}</span>
+      </div>
+      <div class="health-desc">${desc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('healthGrid').innerHTML=html;
+}
+
+function renderDaYun(containerId,cycles,DSI,birthYear,clickable){
+  document.getElementById(containerId).innerHTML=cycles.map((c,idx)=>{
+    const sEl=SE[c.si],bEl=BE[c.bi],cur=NOW>=c.wst&&NOW<c.wst+10;
+    const ss_s=shiShen(DSI,c.si),ss_b=ssB(DSI,c.b);
+    const onclick=clickable?`onclick="selectDaYun(${idx})"`:''
+    const curTag=cur?'<div class="dy-cur-tag">'+t('cur_yun')+'</div>':''
+    return`<div class="dy-card${cur?' cur':''}" id="dycard-${containerId}-${idx}" ${onclick}>
+      ${curTag}
+      <div class="dy-age">${c.age}–${c.age2}歲</div>
+      <div class="dy-gz"><span class="c-${sEl}">${c.s}</span><span class="c-${bEl}">${c.b}</span></div>
+      <div class="dy-ss">${ssSpan(ss_s)}${ssSpan(ss_b)}</div>
+      <div class="dy-yr">${c.wst}–${c.wst+9}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// DETAIL TAB
+// ══════════════════════════════════════════════
+let selectedDaYunIdx=null, selectedLnYear=null;
+
+function renderDetailTab(){
+  if(!G.cycles)return;
+  renderDaYun('dyRow2',G.cycles,G.DSI,G.birthYear,true);
+  let defIdx=G.cycles.findIndex(c=>NOW>=c.wst&&NOW<c.wst+10);
+  if(defIdx<0)defIdx=0;
+  selectDaYun(defIdx);
+}
+
+function selectDaYun(idx){
+  selectedDaYunIdx=idx;
+  selectedLnYear=null;
+  G.cycles.forEach((_,i)=>{
+    const el=document.getElementById(`dycard-dyRow2-${i}`);
+    if(el)el.classList.toggle('selected',i===idx);
+  });
+  const cy=G.cycles[idx],DSI=G.DSI;
+  // Build 10 liu nian
+  const lnHTML=Array.from({length:10},(_,i)=>{
+    const y=cy.wst+i;
+    if(y>G.birthYear+99)return'';
+    const lnGZ=yzGZ(y),sEl=SE[lnGZ.si],bEl=BE[lnGZ.bi];
+    const ss_s=shiShen(DSI,lnGZ.si),ss_b=ssB(DSI,lnGZ.b);
+    const age=y-G.birthYear+1,isCur=y===NOW;
+    return`<div class="ln-d${isCur?' cur':''}" onclick="selectLnYear(${y},${idx})">
+      <div class="ln-d-yr">${y}</div>
+      <div class="ln-d-gz c-${sEl}">${lnGZ.s}<span class="c-${bEl}">${lnGZ.b}</span></div>
+      <div class="ln-d-age">${age}歲</div>
+      <div class="ln-d-ss">${ssSpan(ss_s)}${ssSpan(ss_b)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('lnDetailGrid').innerHTML=lnHTML;
+  document.getElementById('aiAnalysisWrap').style.display='none';
+}
+
+function selectLnYear(year,dyIdx){
+  selectedLnYear=year;
+  document.querySelectorAll('.ln-d').forEach(el=>el.classList.remove('selected-ln'));
+  const cells=document.querySelectorAll('.ln-d');
+  const cy=G.cycles[dyIdx];
+  const i=year-cy.wst;
+  if(cells[i])cells[i].classList.add('selected-ln');
+
+  const DSI=G.DSI;
+  const dy=G.cycles[dyIdx];
+  const lnGZ=yzGZ(year);
+  const age=year-G.birthYear+1;
+
+  const dyS_el=SE[dy.si],dyB_el=BE[dy.bi];
+  const lnS_el=SE[lnGZ.si],lnB_el=BE[lnGZ.bi];
+  const dy_ss_s=shiShen(DSI,dy.si),dy_ss_b=ssB(DSI,dy.b);
+  const ln_ss_s=shiShen(DSI,lnGZ.si),ln_ss_b=ssB(DSI,lnGZ.b);
+
+  document.getElementById('analysisHeader').innerHTML=`
+    <div class="ah-gz">
+      <span class="ah-label">${t('ah_label_dy')}</span>
+      <span class="ah-char c-${dyS_el}">${dy.s}</span><span class="ss-badge ss-${dy_ss_s}">${dy_ss_s}</span>
+      <span class="ah-char c-${dyB_el}">${dy.b}</span><span class="ss-badge ss-${dy_ss_b}">${dy_ss_b}</span>
+    </div>
+    <span class="ah-divider">×</span>
+    <div class="ah-gz">
+      <span class="ah-label">${t('ah_label_ln')}</span>
+      <span class="ah-char c-${lnS_el}">${lnGZ.s}</span><span class="ss-badge ss-${ln_ss_s}">${ln_ss_s}</span>
+      <span class="ah-char c-${lnB_el}">${lnGZ.b}</span><span class="ss-badge ss-${ln_ss_b}">${ln_ss_b}</span>
+    </div>
+    <div style="margin-left:auto;font-size:12px;color:var(--muted2);letter-spacing:.1em">${year}年 · ${age}歲</div>
+  `;
+
+  document.getElementById('aiAnalysisWrap').style.display='block';
+  // Show findings immediately (no loading needed)
+  document.getElementById('aiLoading').style.display='none';
+  document.getElementById('aiResult').style.display='block';
+  // Render structural findings
+  renderFindings(dy, lnGZ, year, age, DSI);
+}
+
+// ══════════════════════════════════════════════
+// STRUCTURAL FINDINGS (干支相合相沖)
+// ══════════════════════════════════════════════
+function renderFindings(dy, lnGZ, year, age, DSI){
+  const {yp,mp,dp,hp}=G;
+  const pillars=[
+    {name:'年干',stem:yp.s,si:yp.si},
+    {name:'月干',stem:mp.s,si:mp.si},
+    {name:'日干',stem:dp.s,si:dp.si},
+    {name:'時干',stem:hp.s,si:hp.si},
+  ];
+  const branchPillars=[
+    {name:'年支',branch:yp.b,bi:yp.bi},
+    {name:'月支',branch:mp.b,bi:mp.bi},
+    {name:'日支',branch:dp.b,bi:dp.bi},
+    {name:'時支',branch:hp.b,bi:hp.bi},
+  ];
+
+  // ── Stem-to-stem combos & clashes ──
+  //天干五合: 甲己、乙庚、丙辛、丁壬、戊癸
+  const STEM_HE=[['甲','己'],['乙','庚'],['丙','辛'],['丁','壬'],['戊','癸']];
+  const HE_INTO=['土','金','水','木','火'];
+  // 天干相剋 (A剋B)
+  const ELO_=['木','火','土','金','水'];
+  function stemEl(s){ return SE[S.indexOf(s)]; }
+  function stemClash(a,b){
+    const di=ELO_.indexOf(stemEl(a)),ti=ELO_.indexOf(stemEl(b));
+    if(ti===(di+2)%5) return `${a}剋${b}`;
+    if(ti===(di+3)%5) return `${b}剋${a}`;
+    return null;
+  }
+  function stemHe(a,b){
+    for(let i=0;i<STEM_HE.length;i++){
+      const p=STEM_HE[i];
+      if((p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a))
+        return {result:HE_INTO[i]};
+    }
+    return null;
+  }
+
+  // ── Branch combos & clashes ──
+  const SIX_HE_BR=[['子','丑','土'],['寅','亥','木'],['卯','戌','火'],['辰','酉','金'],['巳','申','水'],['午','未','火']];
+  const THREE_HE_BR=[
+    {members:['寅','午','戌'],into:'火'},
+    {members:['巳','酉','丑'],into:'金'},
+    {members:['申','子','辰'],into:'水'},
+    {members:['亥','卯','未'],into:'木'},
+  ];
+  const THREE_HUI_BR=[
+    {members:['寅','卯','辰'],into:'木'},
+    {members:['巳','午','未'],into:'火'},
+    {members:['申','酉','戌'],into:'金'},
+    {members:['亥','子','丑'],into:'水'},
+  ];
+  const SIX_CHONG_BR=[['子','午'],['丑','未'],['寅','申'],['卯','酉'],['辰','戌'],['巳','亥']];
+  const XING_BR=[
+    {members:['子','卯'],label:'子卯相刑（無禮之刑）'},
+    {members:['寅','巳','申'],label:'寅巳申三刑（恃勢之刑）'},
+    {members:['丑','戌','未'],label:'丑戌未三刑（無恩之刑）'},
+    {members:['辰','辰'],label:'辰辰自刑'},{members:['午','午'],label:'午午自刑'},
+    {members:['酉','酉'],label:'酉酉自刑'},{members:['亥','亥'],label:'亥亥自刑'},
+  ];
+  const HAI_BR=[['子','未'],['丑','午'],['寅','巳'],['卯','辰'],['申','亥'],['酉','戌']];
+  const PO_BR=[['子','酉'],['寅','亥'],['辰','丑'],['午','卯'],['申','巳'],['戌','未']];
+
+  function brHe6(a,b){for(const t of SIX_HE_BR)if((t[0]===a&&t[1]===b)||(t[0]===b&&t[1]===a))return t[2];return null;}
+  function brChong(a,b){for(const p of SIX_CHONG_BR)if(p.includes(a)&&p.includes(b))return true;return false;}
+  function brXing(a,b){for(const x of XING_BR)if(x.members.includes(a)&&x.members.includes(b)&&a!==b)return x.label;return null;}
+  function brHai(a,b){for(const p of HAI_BR)if(p.includes(a)&&p.includes(b))return true;return false;}
+  function brPo(a,b){for(const p of PO_BR)if(p.includes(a)&&p.includes(b))return true;return false;}
+  function brHe3(brs){for(const g of THREE_HE_BR){if(g.members.every(m=>brs.includes(m)))return g;}return null;}
+  function brHui(brs){for(const g of THREE_HUI_BR){if(g.members.every(m=>brs.includes(m)))return g;}return null;}
+
+  // ── Collect all branches in play ──
+  const allBranches=[yp.b,mp.b,dp.b,hp.b,dy.b,lnGZ.b];
+
+  // ── Build findings rows ──
+  const rows=[];
+
+  // Section 1: 大運天干 vs 命盤天干
+  for(const p of pillars){
+    const he=stemHe(dy.s,p.stem);
+    const cl=stemClash(dy.s,p.stem);
+    if(he) rows.push({cat:'大運天干',src:`大運${dy.s}`,tgt:p.name+p.stem,type:'合',detail:`${dy.s}${p.stem}合化${he.result}`});
+    if(cl) rows.push({cat:'大運天干',src:`大運${dy.s}`,tgt:p.name+p.stem,type:'剋',detail:cl});
+  }
+
+  // Section 2: 流年天干 vs 命盤天干
+  for(const p of pillars){
+    const he=stemHe(lnGZ.s,p.stem);
+    const cl=stemClash(lnGZ.s,p.stem);
+    if(he) rows.push({cat:'流年天干',src:`流年${lnGZ.s}`,tgt:p.name+p.stem,type:'合',detail:`${lnGZ.s}${p.stem}合化${he.result}`});
+    if(cl) rows.push({cat:'流年天干',src:`流年${lnGZ.s}`,tgt:p.name+p.stem,type:'剋',detail:cl});
+  }
+
+  // Section 3: 大運天干 vs 流年天干
+  const dyLnHe=stemHe(dy.s,lnGZ.s);
+  const dyLnCl=stemClash(dy.s,lnGZ.s);
+  if(dyLnHe) rows.push({cat:'大運×流年天干',src:`大運${dy.s}`,tgt:`流年${lnGZ.s}`,type:'合',detail:`${dy.s}${lnGZ.s}合化${dyLnHe.result}`});
+  if(dyLnCl) rows.push({cat:'大運×流年天干',src:`大運${dy.s}`,tgt:`流年${lnGZ.s}`,type:'剋',detail:dyLnCl});
+
+  // Section 4: 大運地支 vs 命盤地支
+  for(const p of branchPillars){
+    const he=brHe6(dy.b,p.branch);
+    const ch=brChong(dy.b,p.branch);
+    const xi=brXing(dy.b,p.branch);
+    const ha=brHai(dy.b,p.branch);
+    const po=brPo(dy.b,p.branch);
+    if(he) rows.push({cat:'大運地支',src:`大運${dy.b}`,tgt:p.name+p.branch,type:'六合',detail:`${dy.b}${p.branch}六合化${he}`});
+    if(ch) rows.push({cat:'大運地支',src:`大運${dy.b}`,tgt:p.name+p.branch,type:'六沖',detail:`${dy.b}${p.branch}六沖`});
+    if(xi) rows.push({cat:'大運地支',src:`大運${dy.b}`,tgt:p.name+p.branch,type:'相刑',detail:xi});
+    if(ha) rows.push({cat:'大運地支',src:`大運${dy.b}`,tgt:p.name+p.branch,type:'相害',detail:`${dy.b}${p.branch}相害`});
+    if(po) rows.push({cat:'大運地支',src:`大運${dy.b}`,tgt:p.name+p.branch,type:'相破',detail:`${dy.b}${p.branch}相破`});
+  }
+
+  // Section 5: 流年地支 vs 命盤地支
+  for(const p of branchPillars){
+    const he=brHe6(lnGZ.b,p.branch);
+    const ch=brChong(lnGZ.b,p.branch);
+    const xi=brXing(lnGZ.b,p.branch);
+    const ha=brHai(lnGZ.b,p.branch);
+    const po=brPo(lnGZ.b,p.branch);
+    if(he) rows.push({cat:'流年地支',src:`流年${lnGZ.b}`,tgt:p.name+p.branch,type:'六合',detail:`${lnGZ.b}${p.branch}六合化${he}`});
+    if(ch) rows.push({cat:'流年地支',src:`流年${lnGZ.b}`,tgt:p.name+p.branch,type:'六沖',detail:`${lnGZ.b}${p.branch}六沖`});
+    if(xi) rows.push({cat:'流年地支',src:`流年${lnGZ.b}`,tgt:p.name+p.branch,type:'相刑',detail:xi});
+    if(ha) rows.push({cat:'流年地支',src:`流年${lnGZ.b}`,tgt:p.name+p.branch,type:'相害',detail:`${lnGZ.b}${p.branch}相害`});
+    if(po) rows.push({cat:'流年地支',src:`流年${lnGZ.b}`,tgt:p.name+p.branch,type:'相破',detail:`${lnGZ.b}${p.branch}相破`});
+  }
+
+  // Section 6: 大運地支 vs 流年地支
+  {
+    const he=brHe6(dy.b,lnGZ.b);
+    const ch=brChong(dy.b,lnGZ.b);
+    const xi=brXing(dy.b,lnGZ.b);
+    const ha=brHai(dy.b,lnGZ.b);
+    const po=brPo(dy.b,lnGZ.b);
+    if(he) rows.push({cat:'大運×流年地支',src:`大運${dy.b}`,tgt:`流年${lnGZ.b}`,type:'六合',detail:`${dy.b}${lnGZ.b}六合化${he}`});
+    if(ch) rows.push({cat:'大運×流年地支',src:`大運${dy.b}`,tgt:`流年${lnGZ.b}`,type:'六沖',detail:`${dy.b}${lnGZ.b}六沖`});
+    if(xi) rows.push({cat:'大運×流年地支',src:`大運${dy.b}`,tgt:`流年${lnGZ.b}`,type:'相刑',detail:xi});
+    if(ha) rows.push({cat:'大運×流年地支',src:`大運${dy.b}`,tgt:`流年${lnGZ.b}`,type:'相害',detail:`${dy.b}${lnGZ.b}相害`});
+    if(po) rows.push({cat:'大運×流年地支',src:`大運${dy.b}`,tgt:`流年${lnGZ.b}`,type:'相破',detail:`${dy.b}${lnGZ.b}相破`});
+  }
+
+  // Section 7: 三合局 (大運+流年+命盤地支組合)
+  const he3=brHe3(allBranches);
+  if(he3){
+    const involved=he3.members.filter(m=>allBranches.includes(m));
+    rows.push({cat:'三合局',src:'大運+流年+命盤',tgt:he3.members.join(''),type:'三合',detail:`${he3.members.join('')}三合${he3.into}局`});
+  }
+  const hui=brHui(allBranches);
+  if(hui){
+    rows.push({cat:'三會局',src:'大運+流年+命盤',tgt:hui.members.join(''),type:'三會',detail:`${hui.members.join('')}三會${hui.into}方`});
+  }
+
+  // ── Render ──
+  const TL=t('type_labels');
+  const TYPE_STYLE={
+    '合'   :{cls:'fi-he',   label:TL['合']  ||'天干合'},
+    '剋'   :{cls:'fi-ke',   label:TL['剋']  ||'天干剋'},
+    '六合' :{cls:'fi-he',   label:TL['六合']||'六 合'},
+    '六沖' :{cls:'fi-chong',label:TL['六沖']||'六 沖'},
+    '相刑' :{cls:'fi-xing', label:TL['相刑']||'相 刑'},
+    '相害' :{cls:'fi-hai',  label:TL['相害']||'相 害'},
+    '相破' :{cls:'fi-po',   label:TL['相破']||'相 破'},
+    '三合' :{cls:'fi-he3',  label:TL['三合']||'三合局'},
+    '三會' :{cls:'fi-he3',  label:TL['三會']||'三會局'},
+  };
+
+  // Group by category
+  const cats=['大運天干','流年天干','大運×流年天干','大運地支','流年地支','大運×流年地支','三合局','三會局'];
+  const catLabel=t('cat_labels');
+
+  let html='';
+  let hasAny=false;
+  for(const cat of cats){
+    const catRows=rows.filter(r=>r.cat===cat);
+    if(!catRows.length) continue;
+    hasAny=true;
+    html+=`<div class="fi-group">
+      <div class="fi-group-title">${catLabel[cat]}</div>
+      <div class="fi-rows">`;
+    for(const r of catRows){
+      const ts=TYPE_STYLE[r.type]||{cls:'fi-neutral',label:r.type};
+      html+=`<div class="fi-row">
+        <span class="fi-type-badge ${ts.cls}">${ts.label}</span>
+        <span class="fi-src">${r.src}</span>
+        <span class="fi-arrow">→</span>
+        <span class="fi-tgt">${r.tgt}</span>
+        <span class="fi-detail">${r.detail}</span>
+      </div>`;
+    }
+    html+='</div></div>';
+  }
+  if(!hasAny){
+    html=`<div class="fi-empty">${t('findings_empty')}</div>`;
+  }
+
+  // Add AI analysis button at bottom
+  html+=`<div class="fi-ai-bar">
+    <div class="fi-ai-info">${t('fi_ai_info')}</div>
+    <button class="btn-ai-analyse" onclick="runAI_analysis()">${t('fi_ai_btn')}</button>
+  </div>`;
+
+  document.getElementById('aiResult').innerHTML=html;
+
+  // Store current context for AI use
+  window._currentDy=dy;
+  window._currentLnGZ=lnGZ;
+  window._currentYear=year;
+  window._currentAge=age;
+  window._currentDSI=DSI;
+}
+
+function runAI_analysis(){
+  const btn=document.querySelector('.btn-ai-analyse');
+  if(btn){ btn.disabled=true; btn.textContent='分析中…'; }
+  document.getElementById('aiLoading').style.display='flex';
+  callAIAnalysis(window._currentDy,window._currentLnGZ,window._currentYear,window._currentAge,window._currentDSI);
+}
+
+// ══════════════════════════════════════════════
+// AI ANALYSIS ENGINE
+// ══════════════════════════════════════════════
+async function callAIAnalysis(dy, lnGZ, year, age, DSI){
+  // Check API key
+  if(!apiKey){
+    document.getElementById('aiLoading').style.display='none';
+    document.getElementById('aiResult').innerHTML=`<div style="padding:24px;text-align:center;line-height:2">
+      <div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:8px">🔑 ${t('ai_need_key')}</div>
+      <div style="font-size:12px;color:var(--muted2)">${t('ai_need_key_desc')}<br>
+      <a href="https://console.anthropic.com" target="_blank" style="color:var(--水)">console.anthropic.com</a></div>
+    </div>`;
+    document.getElementById('aiResult').style.display='block';
+    return;
+  }
+  const {yp,mp,dp,hp,gender,birthYear,mo,dy:birthDay,hbr,qy}=G;
+  const HOUR_NAMES=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  const genderTxt=gender==='f'?'女命':'男命';
+
+  // Build context for AI
+  const chartInfo=`
+命盤資料：
+- ${genderTxt}，出生：${birthYear}年${mo}月${birthDay}日${HOUR_NAMES[hbr]}時
+- 四柱：年柱${yp.s}${yp.b}（${SE[yp.si]}/${BE[yp.bi]}）月柱${mp.s}${mp.b}（${SE[mp.si]}/${BE[mp.bi]}）日柱${dp.s}${dp.b}（${SE[dp.si]}/${BE[dp.bi]}）時柱${hp.s}${hp.b}（${SE[hp.si]}/${BE[hp.bi]}）
+- 日主：${dp.s}（${SY[DSI]}${SE[DSI]}）
+- 身強身弱：${document.querySelector('.sv')?.textContent||'未知'}
+- 十神分析：年干${shiShen(DSI,yp.si)} 月干${shiShen(DSI,mp.si)} 日支${ssB(DSI,dp.b)} 時干${shiShen(DSI,hp.si)}
+- 月支（月令）：${mp.b}，季節：${['寅','卯','辰'].includes(mp.b)?'春木':['巳','午','未'].includes(mp.b)?'夏火':['申','酉','戌'].includes(mp.b)?'秋金':'冬水'}
+- 起運：${qy.yrs}歲${qy.mos}個月，${qy.fwd?'順運':'逆運'}
+
+大運（${dy.age}–${dy.age2}歲）：${dy.s}${dy.b}
+- 大運天干${dy.s}（${SE[dy.si]}${SY[dy.si]}）→ 十神：${shiShen(DSI,dy.si)}
+- 大運地支${dy.b}（${BE[dy.bi]}）→ 十神：${ssB(DSI,dy.b)}
+- 大運藏干：${(HIDDEN[dy.b]||[]).map(h=>`${h}(${shiShen(DSI,S.indexOf(h))})`).join('、')}
+
+流年（${year}年，${age}歲）：${lnGZ.s}${lnGZ.b}
+- 流年天干${lnGZ.s}（${SE[lnGZ.si]}${SY[lnGZ.si]}）→ 十神：${shiShen(DSI,lnGZ.si)}
+- 流年地支${lnGZ.b}（${BE[lnGZ.bi]}）→ 十神：${ssB(DSI,lnGZ.b)}
+- 流年藏干：${(HIDDEN[lnGZ.b]||[]).map(h=>`${h}(${shiShen(DSI,S.indexOf(h))})`).join('、')}
+
+干支相互關係：
+- 大運天干${dy.s} vs 命盤各柱：${[yp,mp,dp,hp].map((p,i)=>`${'年月日時'[i]}干${p.s}（${checkHarmony(dy.s,p.s)}）`).join(' ')}
+- 流年天干${lnGZ.s} vs 命盤各柱：${[yp,mp,dp,hp].map((p,i)=>`${'年月日時'[i]}干${p.s}（${checkHarmony(lnGZ.s,p.s)}）`).join(' ')}
+- 流年地支${lnGZ.b} vs 命盤各支：${[yp,mp,dp,hp].map((p,i)=>`${'年月日時'[i]}支${p.b}（${checkBranchHarmony(lnGZ.b,p.b)}）`).join(' ')}
+- 大運地支${dy.b} vs 流年地支${lnGZ.b}：${checkBranchHarmony(dy.b,lnGZ.b)}
+`;
+
+  const isEN = LANG==='en';
+  const prompt = isEN ? `You are an expert BaZi (Four Pillars of Destiny) fortune analyst. Based on the following chart data, provide a detailed fortune analysis for the specified Luck Cycle and Annual year.
+
+${chartInfo}
+
+Respond in English. Format your response with these exact section headers (each ~150 words, specific and insightful):
+
+## Overall Outlook
+[Analyse the overall interaction of the luck cycle and annual stems/branches with the natal chart, five-element dynamics, ten-god combinations, and judge overall fortune]
+
+## Career & Work
+[Analyse how Officer/Wealth stars manifest in this luck cycle/year, career development, promotion chances, workplace dynamics]
+
+## Romance & Relationships
+[${gender==='f'?'For female chart: Officer/Killing star = husband, Food/Hurt = children, Rob Wealth = rivals':'For male chart: Wealth star = spouse, Officer/Killing = children, Rob Wealth = rivals'}. Analyse romantic prospects, marriage stability]
+
+## Finances
+[Analyse Direct/Indirect Wealth stars, income sources, investment prospects, financial fluctuations]
+
+## Health
+[Based on five-element dynamics, identify which organs may be affected, key health concerns for a ${gender==='f'?'female':'male'} chart, dos and don'ts]
+
+## Family & Relationships
+[Analyse parents (Resource star/Year pillar), children (${gender==='f'?'Food/Hurt stars':'Officer/Killing stars'}), siblings (Rob Wealth), family changes]
+
+## Guidance & Recommendations
+[Specific advice: favourable directions, colours, industries, recommended actions; things to avoid and critical periods]`
+  : `你係一位專業子平八字命理師，精通《子平真詮》、《窮通寶鑑》、《滴天髓》等典籍，以及第十二章歲運論。請根據以下命盤資料，對指定大運流年進行詳細運程分析。
+
+${chartInfo}
+
+請用繁體中文，以以下格式輸出分析（每部分200字左右，具體深入，唔好太generic）：
+
+## 大運流年總評
+[分析大運流年天干地支與命盤嘅整體互動，五行生剋，十神組合嘅意義，判斷整體運勢吉凶]
+
+## 事業工作
+[分析官殺財星在大運流年嘅表現，事業發展，升遷機會，工作環境，同事上司關係等]
+
+## 感情婚姻
+[${gender==='f'?'女命官殺為夫星，食傷為子女，比劫為競爭對手':'男命財星為妻星，官殺為子女，比劫為競爭'}，分析感情狀況，桃花機緣，婚姻穩定性]
+
+## 財運
+[分析財星（正財偏財）在大運流年嘅表現，正財偏財收入，投資，財運起伏]
+
+## 健康
+[根據五行生剋，分析哪個臟腑受到衝擊，${gender==='f'?'女命':'男命'}需注意嘅健康問題，宜忌]
+
+## 家庭六親
+[分析父母（印星年柱）、子女（${gender==='f'?'食傷':'官殺'}）、兄弟姊妹（比劫）關係，家庭變化]
+
+## 趨吉避凶建議
+[具體建議：有利方位、顏色、行業、宜做之事；需避免嘅事項、時期]`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'anthropic-dangerous-direct-browser-access':'true',
+        'anthropic-version':'2023-06-01',
+        'x-api-key': apiKey
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-5',
+        max_tokens:2000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    if(!resp.ok){
+      const errBody=await resp.text();
+      throw new Error(`API ${resp.status}: ${errBody.substring(0,200)}`);
+    }
+    const data=await resp.json();
+    const text=(data.content||[]).map(b=>b.type==='text'?b.text:'').join('');
+    if(!text) throw new Error('API returned empty response: '+JSON.stringify(data).substring(0,200));
+    renderAIResult(text,dy,lnGZ,year,age,DSI);
+  }catch(e){
+    document.getElementById('aiLoading').style.display='none';
+    document.getElementById('aiResult').innerHTML=`<div style="color:var(--火);padding:20px;text-align:center;font-size:12px;line-height:1.8">
+      分析時出現錯誤<br><small style="color:var(--muted)">${e.message||String(e)}</small>
+    </div>`;
+    document.getElementById('aiResult').style.display='block';
+    console.error('AI Analysis error:', e);
+  }
+}
+
+function checkHarmony(s1,s2){
+  // 天干五合
+  const STEM_HE=[['甲','己'],['乙','庚'],['丙','辛'],['丁','壬'],['戊','癸']];
+  for(const pair of STEM_HE)if(pair.includes(s1)&&pair.includes(s2)&&s1!==s2)return'合';
+  if(s1===s2)return'並';
+  // 天干相剋
+  const SE_={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+  const ELO_=['木','火','土','金','水'];
+  const d=ELO_.indexOf(SE_[s1]),t=ELO_.indexOf(SE_[s2]);
+  if(t===(d+2)%5)return'剋';
+  if(t===(d+3)%5)return'被剋';
+  if(t===(d+1)%5)return'生';
+  if(t===(d+4)%5)return'被生';
+  return'無';
+}
+
+function checkBranchHarmony(b1,b2){
+  if(b1===b2)return'自刑/並';
+  const SIX_HE=[['子','丑'],['寅','亥'],['卯','戌'],['辰','酉'],['巳','申'],['午','未']];
+  for(const p of SIX_HE)if(p.includes(b1)&&p.includes(b2))return'六合';
+  const THREE_HE=[['寅','午','戌'],['巳','酉','丑'],['申','子','辰'],['亥','卯','未']];
+  for(const g of THREE_HE)if(g.includes(b1)&&g.includes(b2))return'三合';
+  const SIX_CHONG=[['子','午'],['丑','未'],['寅','申'],['卯','酉'],['辰','戌'],['巳','亥']];
+  for(const p of SIX_CHONG)if(p.includes(b1)&&p.includes(b2))return'六沖';
+  const XING=[['子','卯'],['寅','巳'],['巳','申'],['丑','戌'],['戌','未'],['未','丑']];
+  for(const p of XING)if(p.includes(b1)&&p.includes(b2))return'相刑';
+  const HAI=[['子','未'],['丑','午'],['寅','巳'],['卯','辰'],['申','亥'],['酉','戌']];
+  for(const p of HAI)if(p.includes(b1)&&p.includes(b2))return'相害';
+  return'無';
+}
+
+function renderAIResult(text,dy,lnGZ,year,age,DSI){
+  // Parse markdown sections
+  const sections=text.split(/^## /m).filter(s=>s.trim());
+  const icons={
+    // Chinese section titles
+    '大運流年總評':{icon:'☯',cls:'overall'},
+    '事業工作':{icon:'💼',cls:'career'},
+    '感情婚姻':{icon:'♥',cls:'love'},
+    '財運':{icon:'◈',cls:'wealth'},
+    '健康':{icon:'✦',cls:'health'},
+    '家庭六親':{icon:'⌂',cls:'family'},
+    '趨吉避凶建議':{icon:'★',cls:'advice'},
+    // English section titles
+    'Overall Outlook':{icon:'☯',cls:'overall'},
+    'Career & Work':{icon:'💼',cls:'career'},
+    'Romance & Relationships':{icon:'♥',cls:'love'},
+    'Finances':{icon:'◈',cls:'wealth'},
+    'Health':{icon:'✦',cls:'health'},
+    'Family & Relationships':{icon:'⌂',cls:'family'},
+    'Guidance & Recommendations':{icon:'★',cls:'advice'},
+  };
+
+  const html=sections.map(sec=>{
+    const lines=sec.trim().split('\n');
+    const title=lines[0].trim();
+    const body=lines.slice(1).join('\n').trim();
+    const info=icons[title]||{icon:'◆',cls:'overall'};
+    // Format body: convert [好] [凶] tags
+    const formatted=body
+      .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+      .split('\n').filter(l=>l.trim()).map(l=>`<p>${l}</p>`).join('');
+    return`<div class="ar-section">
+      <div class="ar-title">
+        <div class="ar-icon ${info.cls}">${info.icon}</div>
+        <div class="ar-head">${title}</div>
+      </div>
+      <div class="ar-body">${formatted}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('aiLoading').style.display='none';
+  document.getElementById('aiResult').innerHTML=html||`<div style="padding:20px;color:var(--muted)">未能解析分析結果</div>`;
+  document.getElementById('aiResult').style.display='block';
+
+  // Show print bar and populate print section
+  document.getElementById('printBar').classList.add('visible');
+  populatePrintSection(text, dy, lnGZ, year, age, DSI);
+}
+
+// ══════════════════════════════════════════════
+// EXPORT PDF
+// ══════════════════════════════════════════════
+function populatePrintSection(rawText, dy, lnGZ, year, age, DSI){
+  const {yp,mp,dp,hp,gender,birthYear,mo,dy:bd,hbr,qy}=G;
+  const HOUR_N=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  const zodiac=['鼠','牛','虎','兔','龍','蛇','馬','羊','猴','雞','狗','豬'];
+
+  document.getElementById('ps-sub').textContent=
+    `${gender==='m'?'男命':'女命'} · ${birthYear}年${mo}月${bd}日${HOUR_N[hbr]}時`;
+
+  document.getElementById('ps-meta').innerHTML=`
+    <span class="ps-meta-pill">生肖 <b>${zodiac[yp.bi]}</b></span>
+    <span class="ps-meta-pill">年柱 <b>${yp.s}${yp.b}</b></span>
+    <span class="ps-meta-pill">月柱 <b>${mp.s}${mp.b}</b></span>
+    <span class="ps-meta-pill">日柱 <b>${dp.s}${dp.b}</b></span>
+    <span class="ps-meta-pill">時柱 <b>${hp.s}${hp.b}</b></span>
+    <span class="ps-meta-pill">日主 <b>${dp.s}</b>（${SY[DSI]}${SE[DSI]}）</span>
+    <span class="ps-meta-pill">${document.querySelector('.sv')?.textContent||''}</span>
+  `;
+
+  // Clone main chart elements
+  let chartClone='';
+  for(const id of ['chartTable','wxGrid','strengthWrap']){
+    const el=document.getElementById(id);
+    if(el) chartClone+=`<div style="margin-bottom:12px">${el.outerHTML}</div>`;
+  }
+  document.getElementById('ps-chart-clone').innerHTML=chartClone;
+
+  // Clone dayun + liunian
+  let dyClone='';
+  for(const id of ['qyBox','dyRow','lnGrid']){
+    const el=document.getElementById(id);
+    if(el) dyClone+=`<div style="margin-bottom:10px">${el.outerHTML}</div>`;
+  }
+  document.getElementById('ps-dayun-clone').innerHTML=
+    `<div style="font-size:10pt;font-weight:700;color:#8a6b2a;letter-spacing:.3em;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid rgba(138,107,42,.3)">${t('dayun_sec_title')}</div>`+dyClone;
+
+  // Analysis title
+  const dyElCl=SE[dy.si]==='木'?'木':SE[dy.si]==='火'?'火':SE[dy.si]==='土'?'土':SE[dy.si]==='金'?'金':'水';
+  const lnElCl=SE[lnGZ.si]==='木'?'木':SE[lnGZ.si]==='火'?'火':SE[lnGZ.si]==='土'?'土':SE[lnGZ.si]==='金'?'金':'水';
+  document.getElementById('ps-analysis-title').innerHTML=
+    `運程詳析：<span class="c-${dyElCl}">${dy.s}${dy.b}</span> 大運 × <span class="c-${lnElCl}">${lnGZ.s}${lnGZ.b}</span> 流年（${year}年·${age}歲）`;
+
+  // Format AI text
+  const secs=rawText.split(/^## /m).filter(s=>s.trim());
+  const secHTML=secs.map(sec=>{
+    const ls=sec.trim().split('\n');
+    const title=ls[0].trim();
+    const body=ls.slice(1).join('\n').trim()
+      .replace(/[*][*]([^*]+)[*][*]/g,'<b>$1</b>')
+      .split('\n').filter(l=>l.trim()).map(l=>`<p>${l}</p>`).join('');
+    return`<div class="ps-section"><div class="ps-sec-title">${title}</div><div class="ps-sec-body">${body}</div></div>`;
+  }).join('');
+  document.getElementById('ps-analysis-content').innerHTML=secHTML;
+}
+
+function exportPDF(){
+  window.scrollTo(0,0);
+  const btn=document.querySelector('.btn-print');
+  const orig=btn.innerHTML;
+  btn.innerHTML=`<svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg> ${t('print_ing')}`;
+  setTimeout(()=>{
+    window.print();
+    setTimeout(()=>{btn.innerHTML=orig;},1500);
+  },200);
+}
+
+// ══════════════════════════════════════════════
+// SAVED PROFILES (localStorage)
+// ══════════════════════════════════════════════
+function getSaved(){try{return JSON.parse(localStorage.getItem('bazi_saved')||'[]');}catch{return[];}}
+function setSaved(d){localStorage.setItem('bazi_saved',JSON.stringify(d));}
+
+function openSaveModal(){
+  const yr=document.getElementById('year').value,mo=document.getElementById('month').value,dy=document.getElementById('day').value;
+  if(!yr||!mo||!dy){showErr('請先輸入出生日期');return;}
+  document.getElementById('saveName').value='';
+  document.getElementById('saveModal').classList.add('open');
+  document.getElementById('saveName').focus();
+}
+function closeSaveModal(){document.getElementById('saveModal').classList.remove('open');}
+function confirmSave(){
+  const name=document.getElementById('saveName').value.trim();
+  if(!name){document.getElementById('saveName').focus();return;}
+  const saved=getSaved();
+  saved.push({name,gender:document.getElementById('gender').value,year:+document.getElementById('year').value,month:+document.getElementById('month').value,day:+document.getElementById('day').value,hour:+document.getElementById('hour').value,ts:Date.now()});
+  setSaved(saved);
+  closeSaveModal();
+  renderSavedList();
+  showTab('saved');
+}
+
+function renderSavedList(){
+  const saved=getSaved();
+  const el=document.getElementById('savedList');
+  if(!saved.length){el.innerHTML=`<div class="saved-empty">${t('saved_empty')}</div>`;return;}
+  const hourNames=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  el.innerHTML=saved.map((p,i)=>`<div class="saved-item" onclick="loadProfile(${i})">
+    <div>
+      <div class="saved-name">${p.name}</div>
+      <div class="saved-meta">${p.gender==='m'?'男':'女'} · ${p.year}年${p.month}月${p.day}日 ${hourNames[p.hour]}時</div>
+    </div>
+    <button class="saved-del" onclick="delProfile(event,${i})">✕</button>
+  </div>`).join('');
+}
+
+function loadProfile(i){
+  const p=getSaved()[i];
+  if(!p)return;
+  document.getElementById('gender').value=p.gender;
+  document.getElementById('year').value=p.year;
+  document.getElementById('month').value=p.month;
+  document.getElementById('day').value=p.day;
+  document.getElementById('hour').value=p.hour;
+  switchTab('main');
+  run();
+}
+function delProfile(e,i){
+  e.stopPropagation();
+  if(!confirm(t('saved_del_confirm')))return;
+  const saved=getSaved();saved.splice(i,1);setSaved(saved);renderSavedList();
+}
+
+// ══════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════
+function switchTab(id){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  const idx={main:0,detail:1,saved:2}[id];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if(id==='saved')renderSavedList();
+}
+function showTab(id){switchTab(id);}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function showErr(msg){const e=document.getElementById('err');e.textContent=msg;e.style.display='block';}
+document.getElementById('saveModal').addEventListener('click',function(e){if(e.target===this)closeSaveModal();});
+document.getElementById('saveName').addEventListener('keydown',e=>{if(e.key==='Enter')confirmSave();});
+
+window.onload=()=>{loadApiKey();applyI18N();renderSavedList();run();};
+</script>
+</body>
+</html>
