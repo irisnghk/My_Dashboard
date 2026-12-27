@@ -1,20 +1,21 @@
-# 八字命盤 BaZi Chart
+# 🧵 Threads Friends
 
-單檔網頁版八字排盤（繁中／English）：四柱、十神、五行、身強身弱、健康分析、大運流年、干支合沖刑害，另有可選 AI 運程分析。
+記錄喺 Threads 識識嘅朋友，可以按地區、行業、標籤分類同搜尋。純 HTML，無需安裝，iPhone Safari 可直接開。
 
-## 部署（GitHub Pages）
-1. 建立新 repo，將本資料夾所有檔案上傳到 repo 根目錄（`index.html` 必須在根目錄）。
-2. Repo → **Settings → Pages** → Source 選 **Deploy from a branch** → Branch 選 `main` / `(root)` → Save。
-3. 約 1 分鐘後可用 `https://<你的username>.github.io/<repo名>/` 開啟。
+## 欄位
 
-## iPhone 使用
-- 用 Safari 開啟上面網址 → 分享 → **加入主畫面**，即成 app 圖示。
-- 匯出 PDF：按「匯出 PDF」→ 分享表單 → **列印** → 兩指放大預覽 → 分享 → 儲存到檔案。
+Threads 名、名字、所在地、工作地點、行業、標籤
 
-## AI 運程分析
-- 需要自己嘅 Anthropic API Key（`sk-ant-…`），喺「命盤」頁底輸入。
-- Key 只存喺你部機嘅瀏覽器 localStorage，**唔好寫入 repo 或程式碼**。
-- 干支關係列表唔使 API Key。
+## 用 GitHub Pages 放上網（iPhone 可開）
 
-## 資料
-- 已儲命盤同 API Key 都係儲喺瀏覽器本機，換瀏覽器／清除網站資料就會消失。
+1. 喺 GitHub 新增一個 repository（例如 `threads-friends`），設為 Public。
+2. 將呢個資料夾入面嘅檔案（`index.html`、`README.md`、`.nojekyll`）upload 上去。
+3. 去 **Settings → Pages**，Source 揀 **Deploy from a branch**，Branch 揀 `main`，資料夾揀 `/ (root)`，按 Save。
+4. 等一兩分鐘，網址會係 `https://<你嘅用戶名>.github.io/threads-friends/`。
+5. 喺 iPhone Safari 開個網址，按分享掣，揀 **加入主畫面**，之後就好似 app 咁開。
+
+## 注意
+
+- 資料儲存喺你部機嘅瀏覽器（localStorage），唔會上傳去 GitHub。
+- 唔同裝置或瀏覽器之間唔會同步。要轉機或備份，用頁面底部嘅 **Backup & restore** 複製備份文字，再喺新裝置貼上還原。
+- 清除 Safari 網站資料會令記錄消失，建議定期備份。
