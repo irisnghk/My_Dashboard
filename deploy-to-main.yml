@@ -1,0 +1,67 @@
+# Put this file at .github/workflows/deploy-to-main.yml in EVERY project branch.
+# On push, the branch's files are copied to main under apps/<branch-name>/
+name: Deploy branch to main subfolder
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: write   # push to main
+  pages: write      # request a GitHub Pages build
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Copy files to apps/<branch-name>/
+        run: |
+          DEST="site/apps/$GITHUB_REF_NAME"
+          mkdir -p "$DEST"
+          # --delete only affects this branch's own subfolder
+          rsync -a --delete \
+            --exclude='.git' --exclude='/.github' --exclude='/apps' \
+            src/ "$DEST/"
+
+      - name: Commit and push to main
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A apps
+          if git diff --cached --quiet; then
+            echo "No changes to deploy"
+            exit 0
+          fi
+          git commit -m "Deploy $GITHUB_REF_NAME (${GITHUB_SHA::7})"
+          # Retry in case another branch deployed at the same moment
+          for i in 1 2 3 4 5; do
+            git push origin HEAD:main && exit 0
+            sleep 3
+            git fetch --unshallow origin main 2>/dev/null || git fetch origin main
+            git rebase origin/main
+          done
+          echo "Could not push to main" >&2
+          exit 1
+
+      # Pushes made with GITHUB_TOKEN do not start a Pages build, so ask for one.
+      # Delete this step if you do not use GitHub Pages "Deploy from a branch".
+      - name: Request GitHub Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
