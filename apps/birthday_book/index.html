@@ -69,9 +69,8 @@
 <script>
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const STORAGE_KEY = "birthday-book-v1";
-const defaults = [];
 
-let birthdays = load() || defaults;
+let birthdays = load() || [];
 let editing = null;
 let draft = {};
 let savedTimer, cloud;
