@@ -83,10 +83,11 @@ textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace;margin:10px
   <div class="chips filters" id="tagbar"></div>
   <div id="list"></div>
 
-  <section class="panel" style="margin-top:24px">
+  <section class="panel" style="margin-top:24px" id="cloud"></section>
+  <section class="panel">
     <details>
       <summary>Backup &amp; restore</summary>
-      <p class="sub" style="margin:10px 0 0">Your list is saved in this browser only. Copy the backup text somewhere safe, or paste one here to restore.</p>
+      <p class="sub" style="margin:10px 0 0">Copy the backup text somewhere safe, or paste one here to restore.</p>
       <textarea id="io" spellcheck="false"></textarea>
       <button type="button" id="exp">Show backup</button>
       <button type="button" id="cp">Copy</button>
@@ -96,12 +97,14 @@ textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace;margin:10px
   </section>
 </main>
 
+<script src="../../shared/cloud-sync.js"></script>
 <script>
 (function(){
-var KEY='threads-friends-v1', friends=[], editId=null, activeTag='';
+var KEY='threads-friends-v1', cloud=null, friends=[], editId=null, activeTag='';
 var $=function(id){return document.getElementById(id)};
 function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(Array.isArray(d))friends=d}}catch(e){}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(friends))}catch(e){}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(friends))}catch(e){}}
+function persist(){store();if(cloud)cloud.changed()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function parseTags(s){var seen={},out=[];s.split(',').forEach(function(t){t=t.trim().replace(/^#/,'');var k=t.toLowerCase();if(t&&!seen[k]){seen[k]=1;out.push(t)}});return out}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -216,6 +219,14 @@ $('imp').onclick=function(){
 };
 
 load();render();
+if(window.CloudSync)cloud=CloudSync.init({
+  name:'thread_fd',mount:$('cloud'),
+  get:function(){return friends},
+  set:function(list){friends=list.map(function(x){return Object.assign({name:'',loc:'',wloc:'',ind:''},x,{thread:String(x.thread||''),tags:Array.isArray(x.tags)?x.tags:[]})});store();render()},
+  busy:function(){return editId!==null},
+  pristine:function(){return localStorage.getItem(KEY)===null},
+  newId:uid
+});
 })();
 </script>
 </body>

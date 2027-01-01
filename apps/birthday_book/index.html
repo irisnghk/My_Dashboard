@@ -39,6 +39,11 @@
   .btn.cancel { background: #e8d5b8; color: #5a3a1a; }
   .btn.danger { background: #c0392b; color: #fff; margin-left: auto; }
   .fab { position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; border-radius: 50%; background: #7a3b1e; color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(122,59,30,.4); user-select: none; z-index: 100; border: none; }
+  .data-panel { max-width: 568px; margin: 0 auto 24px; padding: 14px; background: #fff8f0; border: 1px solid #e8d5b8; border-radius: 10px; color: #2c1a0e; font-size: 14px; }
+  .data-panel summary { cursor: pointer; padding: 4px 0; }
+  .data-panel textarea { width: 100%; min-height: 110px; margin-bottom: 8px; font: 13px/1.4 monospace; border: 1px solid #d4b896; border-radius: 6px; }
+  .data-panel .btn.danger { margin-left: 0; }
+  @media (max-width: 600px) { .data-panel { margin: 0 16px 24px; } }
 </style>
 </head>
 <body>
@@ -47,6 +52,18 @@
   <p class="sub"><span id="count"></span><span class="saved" id="saved">✓ saved</span></p>
 </header>
 <main id="list"></main>
+<section class="data-panel">
+  <div id="cloud"></div>
+  <details>
+    <summary>💾 Backup &amp; restore</summary>
+    <p>複製文字就係備份。Restore 會取代而家成份名單。</p>
+    <textarea id="io" spellcheck="false" aria-label="Backup text"></textarea>
+    <button class="btn save" id="exp">Show backup</button>
+    <button class="btn cancel" id="cp">Copy</button>
+    <button class="btn danger" id="imp">Restore from text</button>
+    <p id="msg" role="status"></p>
+  </details>
+</section>
 <button class="fab" id="add" title="Add birthday">＋</button>
 
 <script>
@@ -57,8 +74,10 @@ const defaults = [];
 let birthdays = load() || defaults;
 let editing = null;
 let draft = {};
-let nextId = Math.max(100, ...birthdays.map(b => Number(b.id) || 0)) + 1;
-let savedTimer;
+let savedTimer, cloud;
+// Unique across browsers, so two devices never reuse the same id
+let lastId = 0;
+const newId = () => (lastId = Math.max(lastId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)));
 
 function load() {
   try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
@@ -66,6 +85,7 @@ function load() {
 }
 function persist() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(birthdays)); } catch (e) {}
+  if (cloud) cloud.changed();
   const el = document.getElementById("saved");
   el.classList.add("show");
   clearTimeout(savedTimer);
@@ -144,6 +164,8 @@ document.getElementById("list").addEventListener("click", e => {
   if (act === "edit") {
     editing = id; draft = { ...birthdays.find(b => b.id === id) };
   } else if (act === "cancel") {
+    // Drop a card that was added but never filled in
+    birthdays = birthdays.filter(b => b.id !== editing || b.name || b.day || b.month || b.year || b.time);
     editing = null; draft = {};
   } else if (act === "save") {
     birthdays = birthdays.map(b => b.id === editing ? { ...draft, id: editing } : b);
@@ -156,13 +178,42 @@ document.getElementById("list").addEventListener("click", e => {
   render();
 });
 document.getElementById("add").addEventListener("click", () => {
-  const nb = { id: nextId++, name: "", day: "", month: "", year: "", time: "" };
+  const nb = { id: newId(), name: "", day: "", month: "", year: "", time: "" };
   birthdays.push(nb);
   editing = nb.id; draft = { ...nb };
   render();
 });
 
 render();
+
+const io = document.getElementById("io");
+const say = t => { document.getElementById("msg").textContent = t; };
+const backupText = () => JSON.stringify(birthdays, null, 2);
+document.getElementById("exp").onclick = () => { io.value = backupText(); say("Backup ready."); };
+document.getElementById("cp").onclick = async () => {
+  io.value = backupText(); io.select();
+  try { await navigator.clipboard.writeText(io.value); say("Copied."); } catch (e) { say("請自己揀晒文字再複製。"); }
+};
+document.getElementById("imp").onclick = () => {
+  let d;
+  try { d = JSON.parse(io.value); } catch (e) {}
+  if (!Array.isArray(d) || !d.every(b => b && typeof b === "object" && !Array.isArray(b))) return say("呢段文字唔係有效嘅備份，冇改動任何資料。");
+  if (!confirm(`用 ${d.length} 個生日取代而家 ${birthdays.length} 個？`)) return;
+  birthdays = d.map(b => ({ id: Number(b.id) || newId(), name: b.name || "", day: b.day || "", month: Number(b.month) || "", year: b.year || "", time: b.time || "" }));
+  editing = null; draft = {}; persist(); render(); say(`Restored ${birthdays.length} birthdays.`);
+};
+</script>
+<script src="../../shared/cloud-sync.js"></script>
+<script>
+if (window.CloudSync) cloud = CloudSync.init({
+  name: "birthday_book",
+  mount: document.getElementById("cloud"),
+  get: () => birthdays,
+  set: list => { birthdays = list; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {} render(); },
+  busy: () => editing !== null,
+  pristine: () => localStorage.getItem(STORAGE_KEY) === null,
+  newId
+});
 </script>
 </body>
 </html>
