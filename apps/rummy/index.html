@@ -1,0 +1,135 @@
+<!doctype html><html lang="zh-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>數字磚牌</title>
+<meta name="claude:search" content="數字磚牌：同三個電腦對手玩嘅拉密牌遊戲，類似 Rummikub。有三個難度、冇時間限制，點牌就可以砌順子同同數組合。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--felt:#12545a;--deep:#0c3a40;--ink:#f3fbf8;--tile:#fffaf0;--go:#ffcc4d}
+*{box-sizing:border-box}body{margin:0;padding:10px;background:var(--felt);color:var(--ink);font:15px/1.4 system-ui,sans-serif;max-width:760px;margin:auto}
+h1{font-size:20px;margin:0 0 6px}
+button,select{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:var(--tile);color:#163033}
+button.main{background:var(--go);font-weight:700}button:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.p{padding:4px 8px;border-radius:6px;background:var(--deep);font-size:13px}.p.on{outline:2px solid var(--go)}
+#table{min-height:190px;background:var(--deep);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.set{display:flex;gap:2px;padding:4px;border:1px dashed #ffffff55;border-radius:8px}.set.bad{border:2px solid #ff8a7a}
+.t{width:31px;height:42px;padding:0;border-radius:5px;background:var(--tile);box-shadow:0 3px 0 #c9bb98;font:800 17px/42px system-ui;text-align:center}
+.c0{color:#c62d2d}.c1{color:#1565c0}.c2{color:#1d1d1d}.c3{color:#c46a00}.j{color:#7b2fa0}
+.t.sel{transform:translateY(-6px);outline:3px solid var(--go)}.t.new{background:#fff0b8}
+#rack{display:flex;flex-wrap:wrap;gap:8px 4px;padding:10px;background:#8a5a32;border-radius:12px;min-height:66px}
+#msg{min-height:42px;margin:6px 0;color:var(--go)}
+</style></head><body>
+<h1>數字磚牌</h1>
+<div class="row"><label for="lv">難度</label><select id="lv"><option value="0">簡單</option><option value="1" selected>普通</option><option value="2">困難</option></select><button id="start">開新局</button></div>
+<div class="row" id="players"></div>
+<div id="table"></div>
+<div id="msg" aria-live="polite"></div>
+<div id="rack"></div>
+<div class="row"><button id="add">出做新一組</button><button id="back">收返上手</button></div>
+<div class="row"><button class="main" id="end">完成出牌</button><button id="draw">抽牌／過</button><button id="reset">還原今回合</button></div>
+<div class="row"><button id="byN">按數字排</button><button id="byC">按顏色排</button></div>
+<p style="font-size:13px">玩法：順子（同色連號）或同數（唔同色），每組至少 3 隻。首次出牌要用自己嘅牌，總分 30 或以上。點選手牌，再撳「出做新一組」，或者直接撳枱上某組嘅空位／牌框加入去。要搬枱上嘅牌，先點牌，再撳目的地。紫色 ★ 係百搭。最快清晒手牌就贏。</p>
+<script>
+const $=id=>document.getElementById(id),N=['你','阿明','阿玲','阿強'];
+let T,pool,hands,table,opened,turn,sel=new Set(),snap,passes,over=true,game=0;
+const J=t=>t.c==4, type=t=>J(t)?52:(t.n-1)*4+t.c;
+function info(s){ // validity and points
+ if(s.length<3)return null;const r=s.filter(t=>!J(t)),len=s.length;if(!r.length)return{v:0};
+ let best=null;
+ if(len<=4&&r.every(t=>t.n==r[0].n)&&new Set(r.map(t=>t.c)).size==r.length)best={v:r[0].n*len};
+ const ns=r.map(t=>t.n),lo=Math.min(...ns),hi=Math.max(...ns);
+ if(len<=13&&r.every(t=>t.c==r[0].c)&&new Set(ns).size==ns.length&&hi-lo<len){const st=Math.min(lo,14-len),v=len*(2*st+len-1)/2;if(!best||v>best.v)best={v,st}}
+ return best}
+function order(s){const i=info(s);if(!i)return s;const j=s.filter(J),r=s.filter(t=>!J(t));
+ if(i.st){return s.map((_,k)=>r.find(t=>t.n==i.st+k)||j.pop())}return r.sort((a,b)=>a.c-b.c).concat(j)}
+// search: must use all req tiles, use as many opt tiles as possible
+function solve(req,opt){
+ const R=Array(53).fill(0),O=Array(53).fill(0),P=[...Array(53)].map(()=>[]);
+ req.forEach(t=>{R[type(t)]++;P[type(t)].push(t)});opt.forEach(t=>{O[type(t)]++;P[type(t)].push(t)});
+ const val=k=>100+(k==52?0:(k>>2)+1);
+ let best=null,bs=-1,nodes=0,sets=[],rest=opt.reduce((a,t)=>a+val(type(t)),0);
+ const has=k=>R[k]+O[k]>0;
+ function rec(score){
+  if(++nodes>120000||score+rest<=bs)return;
+  let i=0;while(i<52&&!has(i))i++;
+  if(i==52){if(!R[52]&&score>bs){bs=score;best=sets.map(s=>s.slice())}return}
+  const n=(i>>2)+1,c=i%4,cand=[];
+  for(let len=5;len>=3;len--)for(let s=n;s>=1;s--){if(s+len>14||n>=s+len)continue;
+   let j=R[52]+O[52]-(n-s),ks=Array(n-s).fill(52);if(j<0)continue;ks.push(i);
+   for(let m=n+1;m<s+len;m++){const k=(m-1)*4+c;if(has(k))ks.push(k);else if(j-->0)ks.push(52);else{ks=null;break}}
+   if(ks)cand.push(ks)}
+  for(let m=1;m<8;m++){const ks=[i];for(let d=0;d<3;d++)if(m>>d&1){if(c+d+1>3||!has(i+d+1)){ks.length=0;break}ks.push(i+d+1)}
+   if(!ks.length)continue;for(let q=0;q<=R[52]+O[52];q++){const g=ks.concat(Array(q).fill(52));if(g.length==3||g.length==4)cand.push(g)}}
+  for(const ks of cand){const used=[];let add=0,ok=true;
+   for(const k of ks){if(R[k]){R[k]--;used.push([R,k])}else if(O[k]){O[k]--;used.push([O,k]);add+=val(k);rest-=val(k)}else{ok=false;break}}
+   if(ok){sets.push(ks);rec(score+add);sets.pop()}
+   used.forEach(([A,k])=>{A[k]++;if(A==O)rest+=val(k)})}
+  if(!R[i]){const q=O[i];O[i]=0;rest-=q*val(i);rec(score);O[i]=q;rest+=q*val(i)}
+ }
+ rec(0);if(!best)return null;
+ return best.map(s=>order(s.map(k=>P[k].shift())))}
+function ai(p,lv){
+ const h=hands[p];let out=[];
+ const take=ts=>{hands[p]=hands[p].filter(t=>!ts.includes(t))};
+ const mine=solve([],h)||[];
+ if(!opened[p]){if(mine.reduce((a,s)=>a+info(s).v,0)>=30&&!(lv==0&&Math.random()<.35)){out=mine;opened[p]=true}
+  out.forEach(s=>{table.push(s);take(s)});return out.length>0}
+ if(lv==0){if(!mine.length||Math.random()<.3)return false;table.push(mine[0]);take(mine[0]);return true}
+ const before=h.length;
+ let nt=table.map(s=>s.slice()),left=h.slice();
+ mine.forEach(s=>{nt.push(s);left=left.filter(t=>!s.includes(t))});
+ for(let again=true;again;){again=false;for(const t of left)for(let k=0;k<nt.length;k++)if(info([...nt[k],t])){nt[k]=order([...nt[k],t]);left=left.filter(x=>x!=t);again=true;k=nt.length}}
+ if(lv==2){const all=table.flat(),s=solve(all,h);if(s){const u=s.flat(),l=h.filter(t=>!u.includes(t));if(l.length<left.length){nt=s;left=l}}}
+ table=nt;hands[p]=left;return left.length<before}
+function begin(){
+ game++;T=[];let id=0;for(let d=0;d<2;d++){for(let c=0;c<4;c++)for(let n=1;n<=13;n++)T.push({id:id++,n,c});T.push({id:id++,n:0,c:4})}
+ for(let i=T.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[T[i],T[j]]=[T[j],T[i]]}
+ pool=T;hands=[0,1,2,3].map(()=>pool.splice(0,14));table=[];opened=[false,false,false,false];passes=0;over=false;
+ turn=Math.random()*4|0;sortRack(0);next(`抽籤結果：${N[turn]}先出。`)}
+function next(m){
+ sel.clear();say(m);
+ if(turn==0){snap={table:table.map(s=>s.slice()),hand:hands[0].slice()};render();return}
+ render();const g=game;
+ setTimeout(()=>{if(g!=game)return;const p=turn,n=hands[p].length,did=ai(p,+$('lv').value);
+  let m=did?`${N[p]}出咗 ${n-hands[p].length} 隻牌。`:draw(p);
+  passes=did||m.includes('抽')?0:passes+1;finish(p,m)},900)}
+function draw(p){if(pool.length){hands[p].push(pool.pop());return`${N[p]}抽咗一隻牌。`}return`${N[p]}過。`}
+function finish(p,m){
+ if(!hands[p].length){over=true;say(`${p?N[p]+'贏咗！':'你贏咗！🎉'} 撳「開新局」再玩。`);render();return}
+ if(passes>=4){over=true;const sc=hands.map(h=>h.reduce((a,t)=>a+(J(t)?30:t.n),0)),w=sc.indexOf(Math.min(...sc));say(`牌抽晒又冇人出到，${N[w]}手牌分最少（${sc[w]}），勝出。`);render();return}
+ turn=(p+1)%4;next(m+(turn?'':' 到你，慢慢諗。'))}
+const say=m=>$('msg').textContent=m;
+const mine=()=>!over&&turn==0;
+function move(dest){
+ if(!mine()||!sel.size)return;
+ const all=[...hands[0],...table.flat()],ts=all.filter(t=>sel.has(t.id)),orig=snap.hand;
+ if(dest=='rack'&&ts.some(t=>!orig.includes(t)))return say('原本喺枱上嘅牌唔可以收上手。');
+ if(!opened[0]&&ts.some(t=>!orig.includes(t))||!opened[0]&&Array.isArray(dest)&&dest.some(t=>!orig.includes(t)))return say('首次出牌之前，唔可以郁枱上原有嘅牌。');
+ hands[0]=hands[0].filter(t=>!sel.has(t.id));
+ table=table.map(s=>{const k=s.filter(t=>!sel.has(t.id));if(s===dest)dest=k;return k});
+ if(dest=='rack')hands[0].push(...ts);else if(dest=='new')table.push(order(ts));
+ else{const i=table.indexOf(dest);table[i]=order([...dest,...ts])}
+ table=table.filter(s=>s.length);sel.clear();say('');render()}
+function tile(t){const b=document.createElement('button');
+ b.className=`t ${J(t)?'j':'c'+t.c}${sel.has(t.id)?' sel':''}${turn==0&&snap&&snap.hand.includes(t)&&!hands[0].includes(t)?' new':''}`;
+ b.textContent=J(t)?'★':t.n;b.setAttribute('aria-label',J(t)?'百搭':['紅','藍','黑','橙'][t.c]+t.n);
+ b.onclick=e=>{e.stopPropagation();if(!mine())return;sel.has(t.id)?sel.delete(t.id):sel.add(t.id);render()};return b}
+function render(){
+ $('players').innerHTML=N.map((n,i)=>`<span class="p${!over&&turn==i?' on':''}">${n} ${hands[i].length} 隻${opened[i]?'':'（未開牌）'}</span>`).join('')+`<span class="p">牌堆 ${pool.length}</span>`;
+ $('table').replaceChildren(...table.map(s=>{const d=document.createElement('div');d.className='set'+(info(s)?'':' bad');d.style.paddingRight='14px';d.append(...s.map(tile));d.onclick=()=>move(s);return d}));
+ $('rack').replaceChildren(...hands[0].map(tile));
+ ['add','back','end','draw','reset'].forEach(i=>$(i).disabled=!mine())}
+function sortRack(byColor){hands[0].sort((a,b)=>byColor?a.c-b.c||a.n-b.n:a.n-b.n||a.c-b.c)}
+$('start').onclick=begin;$('add').onclick=()=>move('new');$('back').onclick=()=>move('rack');
+$('byN').onclick=()=>{sortRack(0);render()};$('byC').onclick=()=>{sortRack(1);render()};
+function reset(){table=snap.table.map(s=>s.slice());hands[0]=snap.hand.slice();sel.clear();render()}
+$('reset').onclick=()=>{reset();say('已還原。')};
+$('draw').onclick=()=>{reset();const had=pool.length;const m=draw(0);passes=had?0:passes+1;finish(0,m)};
+$('end').onclick=()=>{
+ const used=snap.hand.length-hands[0].length;
+ if(used<1)return say('未出任何手牌。出唔到就撳「抽牌／過」。');
+ if(!table.every(info))return say('紅框嗰組唔合規則，執返好先。');
+ if(!opened[0]){const v=table.filter(s=>s.every(t=>snap.hand.includes(t))).reduce((a,s)=>a+info(s).v,0);
+  if(v<30)return say(`首次出牌要 30 分或以上，而家得 ${v} 分。`);opened[0]=true}
+ passes=0;finish(0,`你出咗 ${used} 隻牌。`)};
+begin();
+</script></body></html>

@@ -34,39 +34,44 @@
 
 <script>
 
-// 喺度改顯示名稱： "檔名": "你想show嘅名"
-
+// 喺度改顯示名稱： "apps 入面嘅 folder 名": "你想show嘅名"
 const names = {
-
-  "bazi.html": "八字起盤",
-
-  "rummy.html": "Rummikub 魔力橋",
-  
-  "vocab.html": "Vocab Learn",
-
-  "british-rp-coach.html": "British RP",
-  
-  "birthday_book.html": "Birthday_book",
-
-  "thread_fd.html": "Thread Friends"  
-
+  "bazi": "八字起盤",
+  "rummy": "Rummikub 魔力橋",
+  "vocab": "Vocab Learn",
+  "british-rp-coach": "British RP",
+  "birthday_book": "Birthday_book",
+  "thread_fd": "Thread Friends"
 };
 
-
 const user = location.hostname.split('.')[0];
-
 const repo = location.pathname.split('/')[1] || location.hostname;
+const list = document.getElementById('list');
 
-fetch(`https://api.github.com/repos/${user}/${repo}/contents`)
+function show(folders) {
+  list.replaceChildren(...folders.map((name, i) => {
+    const row = document.createElement('tr');
+    const num = document.createElement('td');
+    const app = document.createElement('td');
+    const link = document.createElement('a');
+    num.textContent = i + 1;
+    link.href = `apps/${encodeURIComponent(name)}/`;
+    link.textContent = names[name] || name;
+    app.append(link);
+    row.append(num, app);
+    return row;
+  }));
+}
 
-  .then(r => r.json())
-
-  .then(files => files
-
-    .filter(f => f.name.endsWith('.html') && f.name !== 'index.html')
-
-    .forEach((f, i) => list.insertAdjacentHTML('beforeend',
-
-      `<tr><td>${i + 1}</td><td><a href="${encodeURIComponent(f.name)}">${names[f.name] || f.name.slice(0, -5)}</a></td></tr>`)));
+// 先顯示上面嘅 app，再由 GitHub 自動加入 apps/ 入面嘅新 folder
+show(Object.keys(names));
+fetch(`https://api.github.com/repos/${user}/${repo}/contents/apps`)
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(items => {
+    const found = items.filter(f => f.type === 'dir').map(f => f.name);
+    const known = Object.keys(names).filter(n => found.includes(n));
+    show([...known, ...found.filter(n => !(n in names))]);
+  })
+  .catch(() => {});  // GitHub 暫時讀唔到：保留上面嘅名單
 
 </script>
