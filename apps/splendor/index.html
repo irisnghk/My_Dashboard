@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>寶石商會</title>
+<meta name="claude:search" content="寶石商會：同電腦對手玩嘅寶石收集桌上遊戲，玩法類似 Splendor。有新手、簡單、普通、困難、大師五級，冇時間限制。深綠色牌枱，點寶石同牌就可以行動。">
+<style>
+:root{color-scheme:dark;--bg:#10231f;--panel:#1a352f;--ink:#f1eee2;--dim:#a9bfb6;--gold:#e8b93e;--card:#f6f0df;--cink:#1d2b27;--c0:#c73a45;--c1:#2767c9;--c2:#248a55;--c3:#e9e9ee;--c4:#2b2b33;--c5:#e8b93e}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding-block:10px 130px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 22px Georgia,serif;margin:0 0 6px;color:var(--gold)}h2{font-size:12px;color:var(--dim);margin:12px 0 4px}
+button,select{font:inherit;border:0;border-radius:8px;padding:8px 12px;background:var(--card);color:var(--cink);cursor:pointer}
+button:disabled{opacity:.4}button.go{background:var(--gold);font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;border:1px solid #0005}
+.k0{background:var(--c0)}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3);color:#222}.k4{background:var(--c4);border-color:#fff6}.k5{background:var(--c5);color:#222}
+.line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:5px}
+.card{height:108px;padding:4px;background:var(--card);color:var(--cink);display:flex;flex-direction:column;justify-content:space-between;border-top:8px solid;text-align:left;min-width:0}
+.card b{font-size:18px}.top{display:flex;justify-content:space-between;align-items:center}
+.cost{display:flex;flex-wrap:wrap;gap:2px}.cost .g{width:19px;height:19px}
+.deck{background:var(--panel);color:var(--dim);border:1px dashed var(--dim);height:108px;padding:2px}
+.sel{outline:3px solid var(--gold)}.can{box-shadow:0 0 0 2px #53d68a}
+.noble{background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:4px;text-align:center;min-width:0}
+.bank{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.bank button{background:var(--panel);color:var(--ink);padding:6px 0}.bank .g{width:32px;height:32px;font-size:14px}
+.pl{background:var(--panel);border-radius:10px;padding:6px 8px;margin-bottom:5px}.pl.on{outline:2px solid var(--gold)}
+.stock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;margin-top:4px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#07140f;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:40%;overflow:auto}
+#msg{color:var(--gold);margin-bottom:6px}
+details{color:var(--dim);margin-top:12px}
+</style>
+<main>
+<h1>寶石商會</h1>
+<div class="row"><label for="lv">難度</label><select id="lv"><option value="0">1 新手</option><option value="1">2 簡單</option><option value="2" selected>3 普通</option><option value="3">4 困難</option><option value="4">5 大師</option></select>
+<label for="np">電腦</label><select id="np"><option>1</option><option>2</option><option selected>3</option></select><button id="new">開新局</button></div>
+<h2>貴賓（紅利夠就自動嚟，3 分）</h2><div class="line" id="nobles"></div>
+<h2>市場</h2><div id="market"></div>
+<h2>寶石庫</h2><div class="bank" id="bank"></div>
+<h2>玩家（手上寶石＋紅利）</h2><div id="players"></div>
+<h2>你預留嘅牌</h2><div class="line" id="res"></div>
+<details><summary>玩法</summary><p>每回合做一樣：攞 3 粒唔同色寶石；或者攞 2 粒同色（嗰色庫存要有 4 粒或以上）；或者預留 1 張牌（最多 3 張），順便攞 1 粒金（百搭）；或者買 1 張牌。</p><p>買咗嘅牌提供永久紅利，之後買同色費用減 1。手上最多 10 粒，超過要掉返。有人到 15 分後，打完呢一圈就完，最高分贏；同分就買牌少嗰個贏。綠框代表你買得起。</p></details>
+</main>
+<div id="bar"><div id="msg" aria-live="polite"></div><div class="row" id="act"></div></div>
+<script>
+const C=['紅','藍','綠','白','黑','金'],$=id=>document.getElementById(id),KEY='gemguild1';
+let S,sel=null,pick=[],timer;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function makeDecks(){
+ // cost patterns: amounts for colour offsets 0..4 from the card's own colour
+ const P=[[[0,1,1,1,1],0],[[0,2,1,0,0],0],[[0,0,2,0,2],0],[[0,3,0,0,0],0],[[1,0,0,3,1],0],[[0,0,2,2,1],0],[[0,1,2,1,1],0],[[0,0,0,0,4],1]],
+ Q=[[[2,0,3,2,0],1],[[0,3,0,3,2],1],[[0,0,5,0,0],2],[[0,4,2,0,1],2],[[0,0,0,5,3],2],[[6,0,0,0,0],3]],
+ R=[[[0,3,3,5,3],3],[[0,7,0,0,0],4],[[3,6,0,0,3],4],[[3,7,0,0,0],5]];
+ let id=0;return [P,Q,R].map((tier,t)=>shuffle([0,1,2,3,4].flatMap(c=>tier.map(([o,p])=>{const cost=[0,0,0,0,0];o.forEach((v,k)=>cost[(c+k)%5]=v);return{id:id++,c,p,cost,t}}))))}
+function newGame(){
+ clearTimeout(timer);const n=+$('np').value+1,g=[0,0,4,5,7][n];
+ const nob=[];for(let i=0;i<5;i++){const a=[0,0,0,0,0];a[i]=a[(i+1)%5]=4;nob.push(a);const b=[0,0,0,0,0];b[i]=b[(i+1)%5]=b[(i+2)%5]=3;nob.push(b)}
+ const decks=makeDecks();
+ S={v:2,lv:+$('lv').value,bank:[g,g,g,g,g,5],decks,board:decks.map(d=>d.splice(0,4)),nobles:shuffle(nob).slice(0,n+1),
+  p:Array.from({length:n},(_,i)=>({name:i?['阿明','阿玲','阿強'][i-1]:'你',t:[0,0,0,0,0,0],b:[0,0,0,0,0],pts:0,n:0,res:[]})),
+  turn:Math.random()*n|0,first:0,last:false,over:false,discard:false,msg:''};
+ S.first=S.turn;S.msg=`${S.p[S.turn].name}先行。`;sel=null;pick=[];go()}
+const total=p=>p.t.reduce((a,b)=>a+b,0);
+const need=(p,c)=>c.cost.map((v,i)=>Math.max(0,v-p.b[i]));
+const gap=(p,c)=>need(p,c).reduce((a,v,i)=>a+Math.max(0,v-p.t[i]),0);
+const canBuy=(p,c)=>gap(p,c)<=p.t[5];
+const visible=p=>[...S.board.flat().filter(Boolean),...p.res];
+function removeCard(p,c){const r=p.res.indexOf(c);if(r>=0){p.res.splice(r,1);return}const row=S.board[c.t],i=row.indexOf(c);row[i]=S.decks[c.t].shift()||null}
+function buy(p,c){need(p,c).forEach((v,i)=>{const use=Math.min(v,p.t[i]),g=v-use;p.t[i]-=use;S.bank[i]+=use;p.t[5]-=g;S.bank[5]+=g});p.b[c.c]++;p.pts+=c.p;p.n++;removeCard(p,c)}
+function reserve(p,c,tier){if(c)removeCard(p,c);else c=S.decks[tier].shift();p.res.push(c);if(S.bank[5]){S.bank[5]--;p.t[5]++}}
+function take(p,cols){cols.forEach(i=>{S.bank[i]--;p.t[i]++})}
+// ---- computer players
+function value(p,c,lv){let v=c.p*(lv>=3?3:2)+2;
+ for(const nb of S.nobles){if(nb[c.c]>p.b[c.c])v+=lv>=3?1.6:.5}
+ if(lv>=3){const wanted=visible(p).reduce((a,x)=>a+(x.cost[c.c]>p.b[c.c]?1:0),0);v+=wanted*.25;if(p.pts+c.p>=15)v+=100}
+ return v}
+function aiMove(){
+ if(S.lv==4)return master();
+ const p=S.p[S.turn],lv=S.lv,cards=visible(p),avail=[0,1,2,3,4].filter(i=>S.bank[i]>0),name=p.name;
+ const buyable=cards.filter(c=>canBuy(p,c)).sort((a,b)=>value(p,b,lv)-value(p,a,lv));
+ const score=c=>{const g=gap(p,c),short=need(p,c).reduce((a,v,i)=>a+Math.max(0,v-p.t[i]-S.bank[i]),0);return value(p,c,lv)/(1.5+g+short*2+(lv>=3?Math.max(0,g-p.t[5])/3:0))};
+ const targets=[...cards].sort((a,b)=>score(b)-score(a));
+ if(lv>=3){ // block an opponent about to win
+  const threat=S.board.flat().find(c=>c&&c.p&&S.p.some(o=>o!==p&&o.pts+c.p>=15&&canBuy(o,c)));
+  if(threat){if(canBuy(p,threat)){buy(p,threat);return`${name}搶先買咗一張牌。`}if(p.res.length<3){reserve(p,threat);return`${name}預留咗一張牌，阻人贏。`}}}
+ if(buyable.length&&(lv<=1?Math.random()<(lv?.6:.35):lv==2?true:(buyable[0].p>0||p.n<10||score(buyable[0])>=score(targets[0])*.6))){
+  const c=lv<=1?buyable[Math.random()*buyable.length|0]:buyable[0];buy(p,c);return`${name}買咗一張${C[c.c]}色牌${c.p?`（${c.p} 分）`:''}。`}
+ let want=[0,0,0,0,0];
+ if(lv>1)targets.slice(0,lv>=3?3:1).forEach((c,k)=>need(p,c).forEach((v,i)=>{want[i]+=Math.max(0,v-p.t[i])/(k*2+1)}));
+ const order=shuffle([...avail]).sort((a,b)=>want[b]-want[a]);
+ const room=10-total(p),t=targets[0];
+ if(room>=2&&lv>1&&t){const two=need(p,t).findIndex((v,i)=>v-p.t[i]>=2&&S.bank[i]>=4);if(two>=0&&gap(p,t)<=3){take(p,[two,two]);return`${name}攞咗 2 粒${C[two]}。`}}
+ if(room>=3&&order.length){const cols=order.slice(0,lv?3:2);take(p,cols);return`${name}攞咗${cols.map(i=>C[i]).join('、')}。`}
+ if(p.res.length<3&&t&&!p.res.includes(t)&&lv>1&&room>0){reserve(p,t);return`${name}預留咗一張牌。`}
+ if(buyable.length){buy(p,buyable[0]);return`${name}買咗一張牌。`}
+ if(room>0&&order.length){const cols=order.slice(0,room);take(p,cols);return`${name}攞咗${cols.map(i=>C[i]).join('、')}。`}
+ const any=S.board.flat().find(Boolean);if(p.res.length<3&&any){reserve(p,any);aiDiscard(p);return`${name}預留咗一張牌。`}
+ return`${name}今回合過。`}
+// level 5: plans gem by gem toward the best cards, weighing speed, nobles and rivals
+function worth(p,c){let v=c.p*1.3+1.2-p.b[c.c]*.5;
+ const later=[...S.board.flat().filter(x=>x&&x!==c),...p.res.filter(x=>x!==c)];
+ v+=later.reduce((a,x)=>a+(x.cost[c.c]>p.b[c.c]?.08+x.p*.03:0),0);
+ for(const nb of S.nobles)if(nb[c.c]>p.b[c.c]){const left=nb.reduce((a,x,i)=>a+Math.max(0,x-p.b[i]),0);v+=left==1?4:3/left}
+ if(p.pts+c.p>=15)v+=100;return v}
+function turns(p,c){const d=need(p,c).map((x,i)=>Math.max(0,x-p.t[i])),sum=Math.max(0,d.reduce((a,b)=>a+b,0)-p.t[5]);
+ const short=d.reduce((a,x,i)=>a+Math.max(0,x-S.bank[i]),0);return Math.max(Math.ceil(sum/3),Math.ceil(Math.max(...d)/2))+short*.5}
+function master(){
+ const p=S.p[S.turn],name=p.name,cards=visible(p),rate=c=>worth(p,c)/Math.pow(turns(p,c)+1,1.6);
+ const targets=[...cards].sort((a,b)=>rate(b)-rate(a)),t=targets[0];
+ const buyable=cards.filter(c=>canBuy(p,c)).sort((a,b)=>worth(p,b)-worth(p,a));
+ const win=buyable.find(c=>p.pts+c.p>=15);
+ if(!win){const threat=S.board.flat().find(c=>c&&c.p&&S.p.some(o=>o!==p&&o.pts+c.p>=15&&canBuy(o,c)));
+  if(threat){if(canBuy(p,threat)){buy(p,threat);return`${name}搶先買咗一張牌。`}if(p.res.length<3){reserve(p,threat);return`${name}預留咗一張牌，阻人贏。`}}}
+ const best=win||buyable.sort((a,b)=>rate(b)-rate(a))[0];
+ if(best&&(win||rate(best)>=rate(t)*.45)){buy(p,best);return`${name}買咗一張${C[best.c]}色牌${best.p?`（${best.p} 分）`:''}。`}
+ const want=[0,0,0,0,0];targets.slice(0,7).forEach((c,k)=>need(p,c).forEach((v,i)=>{want[i]+=Math.min(3,Math.max(0,v-p.t[i]))*rate(c)/(k+1)}));
+ const order=[0,1,2,3,4].filter(i=>S.bank[i]).sort((a,b)=>want[b]-want[a]),room=10-total(p);
+ if(t&&room>=2){const d=need(p,t).map((v,i)=>v-p.t[i]),two=d.findIndex((v,i)=>v>=2&&S.bank[i]>=4);
+  if(two>=0&&d.filter(v=>v>0).length==1){take(p,[two,two]);return`${name}攞咗 2 粒${C[two]}。`}}
+ if(room>=3&&order.length>=2){const cols=order.slice(0,3);take(p,cols);return`${name}攞咗${cols.map(i=>C[i]).join('、')}。`}
+ if(best){buy(p,best);return`${name}買咗一張牌。`}
+ if(t&&p.res.length<3&&!p.res.includes(t)){reserve(p,t);aiDiscard(p);return`${name}預留咗一張牌。`}
+ if(room>0&&order.length){const cols=order.slice(0,room);take(p,cols);return`${name}攞咗${cols.map(i=>C[i]).join('、')}。`}
+ const any=S.board.flat().find(Boolean);if(p.res.length<3&&any){reserve(p,any);aiDiscard(p);return`${name}預留咗一張牌。`}
+ return`${name}今回合過。`}
+function aiDiscard(p){while(total(p)>10){const t=visible(p)[0];let i=[0,1,2,3,4].filter(i=>p.t[i]).sort((a,b)=>(p.t[b]-(t?need(p,t)[b]:0))-(p.t[a]-(t?need(p,t)[a]:0)))[0];if(i==null)i=5;p.t[i]--;S.bank[i]++}}
+// ---- turn flow
+function endTurn(m){
+ const p=S.p[S.turn],i=S.nobles.findIndex(nb=>nb.every((v,k)=>p.b[k]>=v));
+ if(i>=0){S.nobles.splice(i,1);p.pts+=3;m+=` 貴賓探訪${p.name}，+3 分！`}
+ if(p.pts>=15&&!S.last){S.last=true;m+=' 最後一圈！'}
+ sel=null;pick=[];S.discard=false;S.turn=(S.turn+1)%S.p.length;
+ if(S.last&&S.turn==S.first){S.over=true;const w=[...S.p].sort((a,b)=>b.pts-a.pts||a.n-b.n)[0];m+=` 完局：${w.name}以 ${w.pts} 分勝出！`}
+ S.msg=m;go()}
+function go(){
+ clearTimeout(timer);save();render();
+ if(!S.over&&S.turn)timer=setTimeout(()=>{const m=aiMove();aiDiscard(S.p[S.turn]);endTurn(m)},1100)}
+function human(m){const p=S.p[0];if(total(p)>10){S.discard=true;sel=null;pick=[];S.msg='手上超過 10 粒，撳寶石庫上面嘅顏色掉返。';save();render()}else endTurn(m)}
+const mine=()=>!S.over&&S.turn==0;
+// ---- view
+function el(tag,cls,html,fn){const e=document.createElement(tag);e.className=cls||'';e.innerHTML=html||'';if(fn)e.onclick=fn;return e}
+const gem=(i,n)=>`<span class="g k${i}">${n??C[i]}</span>`;
+function cardEl(c){if(!c)return el('div');const b=el('button','card'+(sel&&sel.c===c.id?' sel':'')+(mine()&&canBuy(S.p[0],c)?' can':''),`<span class="top"><b>${c.p||''}</b>${gem(c.c)}</span><span class="cost">${c.cost.map((v,i)=>v?gem(i,v):'').join('')}</span>`,()=>{if(!mine()||S.discard)return;sel={c:c.id};pick=[];render()});
+ b.style.borderTopColor=`var(--c${c.c})`;b.setAttribute('aria-label',`${C[c.c]}色牌 ${c.p}分，費用${c.cost.map((v,i)=>v?C[i]+v:'').join('')}`);return b}
+function tapGem(i){
+ if(!mine())return;const p=S.p[0];
+ if(S.discard){if(p.t[i]){p.t[i]--;S.bank[i]++;if(total(p)<=10)endTurn('你掉返咗寶石。');else{save();render()}}return}
+ if(i==5||!S.bank[i])return;sel=null;const n=pick.filter(x=>x==i).length;
+ if(n==1&&pick.length==1&&S.bank[i]>=4)pick.push(i);else if(n)pick=pick.filter(x=>x!=i);else if(pick.length<3&&new Set(pick).size==pick.length)pick.push(i);
+ render()}
+function render(){
+ const me=S.p[0];
+ $('nobles').replaceChildren(...S.nobles.map(n=>el('div','noble',`<b>3</b><div class="cost">${n.map((v,i)=>v?gem(i,v):'').join('')}</div>`)));
+ $('market').replaceChildren(...[2,1,0].map(t=>{const d=el('div','line');const k=el('button','deck'+(sel&&sel.d===t?' sel':''),`${'●'.repeat(t+1)}<br>剩 ${S.decks[t].length}`,()=>{if(mine()&&!S.discard&&S.decks[t].length){sel={d:t};pick=[];render()}});d.append(k,...S.board[t].map(cardEl));return d}));
+ $('bank').replaceChildren(...S.bank.map((n,i)=>{const b=el('button',pick.includes(i)?'sel':'',`${gem(i)}<div>${n}${pick.includes(i)?'（揀 '+pick.filter(x=>x==i).length+'）':''}</div>`,()=>tapGem(i));b.setAttribute('aria-label',C[i]+' '+n);return b}));
+ $('players').replaceChildren(...S.p.map((p,i)=>el('div','pl'+(!S.over&&S.turn==i?' on':''),`<div><b>${p.name}　${p.pts} 分</b>　寶石 ${total(p)}/10　預留 ${p.res.length}</div><div class="stock">${C.map((_,k)=>`<div>${gem(k,p.t[k])}<br>${k<5?'+'+p.b[k]:'金'}</div>`).join('')}</div>`)));
+ $('res').replaceChildren(...me.res.map(cardEl));
+ $('msg').textContent=S.msg+(mine()&&!S.discard?' 到你，慢慢諗。':'');
+ const a=[];
+ if(S.over)a.push(el('button','go','再玩一局',newGame));
+ else if(mine()&&!S.discard){
+  if(pick.length){const two=pick.length==2&&pick[0]==pick[1],avail=S.bank.slice(0,5).filter(Boolean).length;
+   const b=el('button','go','攞 '+pick.map(i=>C[i]).join(''),()=>{take(me,pick);human('你攞咗寶石。')});b.disabled=!(two||pick.length==Math.min(3,avail));a.push(b)}
+  if(sel){const c=sel.c!=null?visible(me).find(x=>x.id==sel.c):null;
+   if(c){const b=el('button','go','買呢張',()=>{buy(me,c);human('你買咗一張牌。')});b.disabled=!canBuy(me,c);a.push(b)}
+   if(!c||!me.res.includes(c)){const b=el('button','',c?'預留':'由牌堆預留',()=>{reserve(me,c,sel.d);human('你預留咗一張牌。')});b.disabled=me.res.length>=3;a.push(b)}}
+  if(pick.length||sel)a.push(el('button','','取消',()=>{sel=null;pick=[];render()}));
+  else a.push(el('span','','撳寶石或者牌'),el('button','','過',()=>endTurn('你今回合過。')))}
+ $('act').replaceChildren(...a)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+$('new').onclick=newGame;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(S&&S.p){if(!S.v){S.lv++;S.v=2}$('lv').value=S.lv;$('np').value=S.p.length-1;go()}else newGame();
+</script>
+</body>
+</html>
